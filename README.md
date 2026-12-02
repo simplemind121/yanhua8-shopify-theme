@@ -14,15 +14,17 @@ git add . && git commit -m "从线上主题 211024085361 拉取" && git push
 
 ## 日常改动
 
+线上主题「yanhua8-shopify-theme/main」`#211229835633` 连着本仓库的 `main` 分支（Shopify GitHub 集成）：推到 `main` 就是上线，后台和产品台的改动也会自动提交回仓库。
+
 ```bash
-shopify theme pull --theme 211024085361 --path .   # 先拉最新，产品台也会改主题
-shopify theme dev                                   # 本地预览
-shopify theme push --unpublished                     # 推成新的未发布主题，在微信里测
-# 店主说「应用」后：
-shopify theme push --theme 211024085361
+git fetch && git rebase origin/main                  # 先同步，后台/产品台的改动会自动回写到 main
+shopify theme dev --store 1ivr51-fs.myshopify.com    # 本地预览
+shopify theme push --unpublished --theme "<名字>"     # 推成未发布副本，在微信里测
+# 店主说「应用」后：在 CHANGELOG.md 写一条，然后
+git tag vYYYY.MM.DD && git push origin main --tags
 ```
 
-推荐以后改用 Shopify 后台的 GitHub 集成（在线商店 → 主题 → 添加主题 → 从 GitHub 连接），选这个仓库的 main 分支：仓库的提交会自动同步到主题，后台和产品台的改动也会自动提交回仓库。
+每次上线记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## tools/
 

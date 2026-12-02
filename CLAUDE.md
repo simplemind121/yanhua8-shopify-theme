@@ -4,16 +4,20 @@
 
 ## 店铺与主题
 - 店铺：yanhua8.com（Shopify），烟花零售，主要访客在中国大陆、多在微信里打开。
-- 线上主题（MAIN）：`211024085361`
+- 店铺域名：`1ivr51-fs.myshopify.com`
+- 线上主题（MAIN）：`211229835633`「yanhua8-shopify-theme/main」，**连着本仓库 GitHub `main` 分支**（2026-12-02 起）。
+  - 推到 GitHub `main` = 上线；后台/产品台改线上主题会以 `Update from Shopify for theme …` 提交回写到 `main`。
+  - 所以动手前先 `git fetch && git rebase origin/main`，不要用 `shopify theme push` 直接推线上。
+- 旧线上主题 `211024085361`「首屏主视频版」已下线，仅作回滚备用。
 - 提速版副本（未发布，实验用）：`211200508273`「大胖虎星舰 · 提速版」——首页分类分批加载的试验，结论未定，不要直接发布。
-- 拉取：`shopify theme pull --store <store>.myshopify.com --theme 211024085361`
-- 预览：`shopify theme dev` 或 `https://www.yanhua8.com/?preview_theme_id=<id>`
+- 预览：`shopify theme dev --store 1ivr51-fs.myshopify.com`，或推成未发布副本 `shopify theme push --unpublished --theme "<名字>"`，用 `https://www.yanhua8.com/?preview_theme_id=<id>` 在微信里测。
 - 发布：只在店主明确同意后发布；店主的确认口令是「应用」。
+- 版本日志：每次上线在 `CHANGELOG.md` 最上面写一条（版本号 `vYYYY.MM.DD`），并打同名 git 标签一起推送。
 
 ## 工作规则（店主的要求）
 - 所有交互必须和现在一致：任何提速、重构都不能改变交互（分享、声音、滑动、搜索、分类跳转）。
 - 改之前先读懂现有代码，尤其视频播放（`assets/om-cinema.js`），之前就因为没读懂旧逻辑而叠加代码，导致静音和变慢。
-- 每次改完：手机尺寸实测 → 提交 → 让店主在微信里测 → 店主说「应用」再发布。
+- 每次改完：手机尺寸实测 → 提交 → 推未发布副本让店主在微信里测 → 店主说「应用」→ 写 CHANGELOG、打标签 → 推 GitHub `main` 上线 → 打开线上页面确认。
 - 产品台（店主自己的系统）也会直接写这个主题（例如 `snippets/fwdesk-cn-video.liquid`、`templates/product.json`），拉取前先确认没有覆盖它的改动。
 
 ## 页面结构（自定义部分都以 om- 开头）
