@@ -1,0 +1,1 @@
+# yanhua8-shopify-theme
