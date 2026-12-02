@@ -80,7 +80,7 @@
         btn.classList.add('is-done');
         burst(btn);
         var tx = btn.querySelector('span');
-        if (tx) { tx.dataset.orig = tx.dataset.orig || tx.textContent; tx.textContent = '✓ ' + (d.labelGo || '去结算'); }
+        if (tx) { tx.dataset.orig = tx.dataset.orig || tx.textContent; tx.textContent = (btn.querySelector('.od-quick__ic') ? '' : '✓ ') + (d.labelGo || '去结算'); }
         toast((d.labelAdded || '已加入购物车') + (pieces ? ' · ' + pieces + ' 件' : ''), true);
         paintCount();
         setTimeout(function () {

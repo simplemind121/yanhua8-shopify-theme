@@ -34,6 +34,8 @@
       <div class="od-card__foot">
         <p class="od-card__meta"><span>{{ s.label_combo | replace: '[n]', kinds }}</span><b class="om-price">{{ total | money }}</b></p>
         <button type="button" class="od-quick" data-od-quick='{%- render 'om-disc-items', a: a -%}' data-n="{{ pieces }}">
+          <svg class="od-quick__ic od-quick__ic--add" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 8h13l-1 11.4a1.6 1.6 0 0 1-1.6 1.5H8.1a1.6 1.6 0 0 1-1.6-1.5z"/><path d="M9 8V6.6a3 3 0 0 1 6 0V8"/><path d="M12 11.6v5M9.5 14.1h5"/></svg>
+          <svg class="od-quick__ic od-quick__ic--ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.6l4.4 4.4L19 7.4"/></svg>
           <span class="od-quick__tx">{{ s.label_quick | escape }}</span>
         </button>
       </div>

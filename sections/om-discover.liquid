@@ -7,7 +7,7 @@
   assign scene_tag = s.scene_tag | default: '场景'
   assign guide_tag = s.guide_tag | default: '指南'
 -%}
-<div class="om od color-{{ s.color_scheme }}" data-od data-money-format="{{ shop.money_format | strip_html | escape }}" data-cart="{{ routes.cart_url }}" data-root="{{ routes.root_url }}"
+<div class="om od od--q-{{ s.quick_style | default: 'matte' }} color-{{ s.color_scheme }}" data-od data-money-format="{{ shop.money_format | strip_html | escape }}" data-cart="{{ routes.cart_url }}" data-root="{{ routes.root_url }}"
   data-label-added="{{ s.label_added | escape }}" data-label-go="{{ s.label_go | escape }}" data-label-error="{{ 'sections.cart.cart_error' | t | escape }}">
   <header class="od-head">
     {%- if s.kicker != blank -%}<p class="od-kicker">{{ s.kicker | escape }}</p>{%- endif -%}
@@ -176,6 +176,7 @@
     { "type": "text", "id": "label_guides", "label": "攻略区标题", "default": "玩法与安全" },
     { "type": "text", "id": "label_combo", "label": "组合说明", "info": "[n] 会替换成商品款数", "default": "[n] 款配齐" },
     { "type": "text", "id": "label_quick", "label": "一键加购按钮", "default": "一键配齐" },
+    { "type": "select", "id": "quick_style", "label": "一键加购按钮样式", "options": [{ "value": "matte", "label": "哑光香槟金" }, { "value": "line", "label": "金色描边" }], "default": "matte" },
     { "type": "text", "id": "label_added", "label": "加购成功", "default": "已加入购物车" },
     { "type": "text", "id": "label_go", "label": "去结算", "default": "去结算" },
     { "type": "header", "content": "整场预演" },
