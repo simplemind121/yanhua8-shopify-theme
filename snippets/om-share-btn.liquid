@@ -1,0 +1,19 @@
+{%- comment -%}
+  Share button. Params (all optional):
+  kind: 'cart' to share the cart as a list link
+  cls: extra classes (om-share-btn--card | --bar | --top | --head | --title | --cart | --pill)
+  label: visible text next to the icon
+  url, title, text, imgs ('a|b|c'), price (cents), price_label, type: override the page's share data
+{%- endcomment -%}
+<button type="button" class="om-share-btn {{ cls }}" data-om-share="{{ kind }}"
+  {%- if url != blank %} data-url="{{ url }}"{% endif -%}
+  {%- if title != blank %} data-title="{{ title | strip_html | escape }}"{% endif -%}
+  {%- if text != blank %} data-text="{{ text | strip_html | strip_newlines | truncate: 60 | escape }}"{% endif -%}
+  {%- if imgs != blank %} data-imgs="{{ imgs | escape }}"{% endif -%}
+  {%- if price != blank %} data-price="{{ price }}"{% endif -%}
+  {%- if price_label != blank %} data-price-label="{{ price_label | escape }}"{% endif -%}
+  {%- if type != blank %} data-type="{{ type }}"{% endif %}
+  aria-label="{{ label | default: settings.share_label | default: '分享' | escape }}">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="18" cy="5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="6" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="18" cy="19" r="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>
+  {%- if label != blank -%}<span>{{ label | escape }}</span>{%- endif -%}
+</button>

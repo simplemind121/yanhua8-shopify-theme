@@ -1,0 +1,7 @@
+{%- assign nf = settings.om_num_font -%}
+{%- if nf -%}
+<style>
+  {{ nf | font_face: font_display: 'swap' }}
+  .om, .om-tabbar { --om-num: {{ nf.family }}, 'DIN Alternate', Bahnschrift, {{ nf.fallback_families }}; --om-num-w: {{ nf.weight }}; }
+</style>
+{%- endif -%}

@@ -1,0 +1,17 @@
+{%- comment -%} JSON items for one-tap add: [{"id":variant,"quantity":n}] plus totals via capture in caller {%- endcomment -%}
+{%- liquid
+  assign out = ''
+  for p in a.metafields.custom.bundle.value
+    if p.available
+      capture q
+        render 'om-disc-qty', a: a, h: p.handle
+      endcapture
+      assign v = p.selected_or_first_available_variant
+      if out != ''
+        assign out = out | append: ','
+      endif
+      assign out = out | append: '{"id":' | append: v.id | append: ',"quantity":' | append: q | append: ',"price":' | append: v.price | append: '}'
+    endif
+  endfor
+  echo '[' | append: out | append: ']'
+-%}

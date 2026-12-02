@@ -1,0 +1,89 @@
+{%- assign gk = gk | default: 'g0' | strip -%}
+{%- capture gtitle -%}{%- render 'om-cat-title', c: c, strip: strip -%}{%- endcapture -%}
+<section class="om-group om-nav--{{ gk }}{% if cards %} om-group--cards{% endif %}" id="om-g-{{ c.id }}" data-om-group data-g="{{ gk }}" aria-labelledby="om-gt-{{ c.id }}">
+  <h2 class="om-group__title" id="om-gt-{{ c.id }}"><span class="om-group__ic" aria-hidden="true">{%- render 'om-cat-icon', t: gtitle -%}</span><span>{{ gtitle }}</span></h2>
+  <ul class="om-group__items" role="list">
+    {%- for product in c.products limit: limit -%}
+      {%- assign v = product.selected_or_first_available_variant -%}
+      {%- liquid
+        assign vmedia = product.media | where: 'media_type', 'video' | first
+        assign v720 = ''
+        assign v480 = ''
+        assign vhls = ''
+        assign vany = ''
+        if vmedia
+          for src in vmedia.sources
+            if src.mime_type contains 'mpegurl' or src.mime_type contains 'mpegURL'
+              assign vhls = src.url
+            elsif src.height == 720
+              assign v720 = src.url
+            elsif src.height == 480
+              assign v480 = src.url
+            elsif vany == blank
+              assign vany = src.url
+            endif
+          endfor
+          if v720 == blank
+            assign v720 = vany
+          endif
+        endif
+      -%}
+      <li class="om-item"{% if vmedia %} data-has-v{% endif %}>
+        <a class="om-item__media om-media" href="{{ product.url }}" data-om-detail="{{ product.handle }}" tabindex="-1" aria-hidden="true"{% if product.featured_media %} style="--om-mbg:url({{ product.featured_media | image_url: width: 32 }})"{% endif %}>
+          {%- if product.featured_media -%}
+            {%- if cards -%}
+              {{ product.featured_media | image_url: width: 480 | image_tag: loading: 'lazy', widths: '240, 360, 480', sizes: '(min-width: 1100px) 220px, (min-width: 750px) 260px, 75vw', alt: '' }}
+            {%- else -%}
+              {{ product.featured_media | image_url: width: 240 | image_tag: loading: 'lazy', widths: '120, 180, 240', sizes: '(min-width: 750px) 112px, 96px', alt: '' }}
+            {%- endif -%}
+          {%- endif -%}
+        </a>
+        {%- if vmedia -%}
+          <button type="button" class="om-vbadge" data-om-v="{{ product.handle }}"
+            data-v-title="{{ product.title | escape }}" data-v-price="{{ product.price | money | strip_html | escape }}" data-v-url="{{ product.url }}"
+            data-v-hls="{{ vhls }}" data-v-mp4="{{ v720 }}" data-v-sd="{{ v480 }}" data-v-cn="{{ product.metafields.fwdesk.media.value.cn_video | escape }}"
+            data-v-poster="{{ vmedia.preview_image | default: product.featured_media.preview_image | image_url: width: 720 }}"
+            {%- if product.has_only_default_variant and product.available %} data-v-add="{{ product.selected_or_first_available_variant.id }}" data-v-add-price="{{ product.selected_or_first_available_variant.price }}"{% endif %}
+            aria-label="{{ product.title | escape }}">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg><span>实拍</span>
+          </button>
+        {%- endif -%}
+        <div class="om-item__body">
+          <a class="om-item__title" href="{{ product.url }}" data-om-detail="{{ product.handle }}">{{ product.title }}</a>
+          {%- unless cards -%}
+            {%- assign desc = product.description | strip_html | strip -%}
+            {%- if desc != blank -%}
+              <p class="om-item__desc">{{ desc | truncate: 60 }}</p>
+            {%- endif -%}
+          {%- endunless -%}
+          <div class="om-item__foot">
+            <span class="om-price">{{ product.price | money }}{% if product.price_varies %}<small>{{ from_suffix }}</small>{% endif %}</span>
+            {%- if product.available -%}
+              {%- if product.has_only_default_variant -%}
+                <div class="om-ctl" data-om-ctl="{{ v.id }}">
+                  <button type="button" class="om-step" data-om-dec="{{ v.id }}" aria-label="{{ minus_label | escape }}：{{ product.title | escape }}" hidden>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/></svg>
+                  </button>
+                  <span class="om-ctl__qty" data-om-qty hidden>0</span>
+                  <button type="button" class="om-add" data-om-add="{{ v.id }}" data-price="{{ v.price }}" aria-label="{{ add_label | escape }}：{{ product.title | escape }}">
+                    {%- render 'om-icon', icon: 'plus' -%}
+                  </button>
+                </div>
+              {%- else -%}
+                <button type="button" class="om-add om-add--pick" data-om-pick="{{ product.id }}" aria-haspopup="dialog" aria-label="{{ pick_label | escape }}：{{ product.title | escape }}">
+                  {%- render 'om-icon', icon: 'plus' -%}
+                  <span class="om-badge" data-om-pbadge="{{ product.id }}" hidden>0</span>
+                </button>
+                <script type="application/json" data-om-product="{{ product.id }}">{{ product | json }}</script>
+              {%- endif -%}
+            {%- else -%}
+              <span class="om-soldout">{{ sold_out }}</span>
+            {%- endif -%}
+          </div>
+        </div>
+      </li>
+    {%- else -%}
+      <li class="om-empty">—</li>
+    {%- endfor -%}
+  </ul>
+</section>

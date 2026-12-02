@@ -1,0 +1,119 @@
+{{ 'order-menu.css' | asset_url | stylesheet_tag }}
+{{ 'om-discover.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'om-discover.js' | asset_url }}" defer="defer"></script>
+{%- render 'om-num-font' -%}
+{%- liquid
+  assign s = section.settings
+  assign a = article
+  assign ps = a.metafields.custom.bundle.value
+  assign short = a.title | split: '·' | first | strip
+  assign is_scene = false
+  if a.tags contains s.scene_tag
+    assign is_scene = true
+  endif
+-%}
+<div class="om od od--article color-{{ s.color_scheme }}" data-od data-money-format="{{ shop.money_format | strip_html | escape }}" data-cart="{{ routes.cart_url }}" data-root="{{ routes.root_url }}"
+  data-label-added="{{ s.label_added | escape }}" data-label-go="{{ s.label_go | escape }}" data-label-error="{{ 'sections.cart.cart_error' | t | escape }}">
+  <div class="od-top">
+    <a class="od-back" href="{{ blog.url }}" data-om-replace>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+      <span>{{ blog.title }}</span>
+    </a>
+    {%- render 'om-share-btn', cls: 'om-share-btn--atop' -%}
+  </div>
+  <header class="od-ahead">
+    {%- capture reel -%}{%- render 'om-disc-reel', a: a, mode: 'full', label_open: s.label_open, label_mid: s.label_mid, label_finale: s.label_finale, label_solo: s.label_solo, label_play: s.label_play, label_again: s.label_again, label_buy: s.label_add_all -%}{%- endcapture -%}
+    <div class="od-acover{% if reel != blank %} od-acover--reel{% endif %}">{%- render 'om-disc-mosaic', a: a, w: 900 -%}<span class="od-card__shade"></span>{{ reel }}</div>
+    <div class="od-ahead__tx">
+      {%- if is_scene -%}<p class="od-kicker">{{ short }}</p>{%- endif -%}
+      <h1 class="od-title od-title--a">{{ a.title }}</h1>
+      {%- if a.excerpt != blank -%}<p class="od-sub">{{ a.excerpt | strip_html }}</p>{%- endif -%}
+    </div>
+  </header>
+
+  {%- if ps.size > 0 -%}
+    <section class="od-bundle" data-od-bundle aria-label="{{ s.label_list | escape }}">
+      <h2 class="od-h2">{% if is_scene %}{{ s.label_list | escape }}{% else %}{{ s.label_list_guide | escape }}{% endif %}</h2>
+      <ul class="od-rows" role="list">
+        {%- for p in ps -%}
+          {%- assign v = p.selected_or_first_available_variant -%}
+          {%- capture q -%}{%- render 'om-disc-qty', a: a, h: p.handle -%}{%- endcapture -%}
+          {%- assign hasv = p.media | where: 'media_type', 'video' | first -%}
+          <li class="od-row{% unless p.available %} is-out{% endunless %}" data-od-row data-vid="{{ v.id }}" data-price="{{ v.price }}" data-q="{% if p.available %}{{ q }}{% else %}0{% endif %}">
+            <a class="od-row__img" href="{{ p.url }}">
+              {%- if p.featured_media -%}{{ p.featured_media | image_url: width: 200 | image_tag: loading: lazy, alt: p.title }}{%- endif -%}
+              {%- if hasv -%}<span class="od-row__v"><svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>{{ s.label_video | escape }}</span>{%- endif -%}
+            </a>
+            <div class="od-row__info">
+              <a class="od-row__title" href="{{ p.url }}">{{ p.title }}</a>
+              <span class="om-price od-row__price">{{ v.price | money }}</span>
+            </div>
+            {%- if p.available -%}
+              <div class="od-step">
+                <button type="button" data-od-step="-1" aria-label="{{ 'products.product.quantity.decrease' | t: product: p.title | escape }}">−</button>
+                <span class="od-step__q" data-od-q>{{ q }}</span>
+                <button type="button" data-od-step="1" aria-label="{{ 'products.product.quantity.increase' | t: product: p.title | escape }}">+</button>
+              </div>
+            {%- else -%}
+              <span class="od-row__out">{{ s.label_sold_out | escape }}</span>
+            {%- endif -%}
+          </li>
+        {%- endfor -%}
+      </ul>
+      <div class="od-bar" data-od-bar>
+        <p class="od-bar__sum"><span data-od-n></span><b class="om-price" data-od-total></b></p>
+        {%- render 'om-share-btn', cls: 'om-share-btn--bar' -%}
+        <button type="button" class="od-bar__btn" data-od-add>
+          <span>{% if is_scene %}{{ s.label_add_all | escape }}{% else %}{{ s.label_add | escape }}{% endif %}</span>
+        </button>
+      </div>
+    </section>
+  {%- endif -%}
+
+  <section class="od-body rte">{{ a.content }}</section>
+
+  {%- assign more = 0 -%}
+  {%- for o in blog.articles -%}{%- if o.id != a.id and o.tags contains s.scene_tag -%}{%- assign more = more | plus: 1 -%}{%- endif -%}{%- endfor -%}
+  {%- if more > 0 -%}
+    <section class="od-more">
+      <h2 class="od-h2">{{ s.label_more | escape }}</h2>
+      <div class="od-more__row">
+        {%- for o in blog.articles -%}
+          {%- if o.id == a.id -%}{%- continue -%}{%- endif -%}
+          {%- unless o.tags contains s.scene_tag -%}{%- continue -%}{%- endunless -%}
+          <a class="od-mini" href="{{ o.url }}">
+            {%- render 'om-disc-mosaic', a: o, w: 320 -%}
+            <span class="od-mini__t">{{ o.title }}</span>
+          </a>
+        {%- endfor -%}
+      </div>
+    </section>
+  {%- endif -%}
+  <div class="od-toast" data-od-toast role="status" aria-live="polite"></div>
+</div>
+
+{% schema %}
+{
+  "name": "发现 · 文章",
+  "settings": [
+    { "type": "color_scheme", "id": "color_scheme", "label": "配色方案", "default": "scheme-1" },
+    { "type": "text", "id": "scene_tag", "label": "场景文章的标签", "default": "场景" },
+    { "type": "text", "id": "label_list", "label": "组合标题（场景）", "default": "这一组配齐了" },
+    { "type": "text", "id": "label_list_guide", "label": "商品标题（攻略）", "default": "文中提到的商品" },
+    { "type": "text", "id": "label_video", "label": "实拍角标", "default": "实拍" },
+    { "type": "text", "id": "label_sold_out", "label": "售罄", "default": "暂时缺货" },
+    { "type": "text", "id": "label_add_all", "label": "一键加购（场景）", "default": "一键配齐" },
+    { "type": "text", "id": "label_add", "label": "加购（攻略）", "default": "加入购物车" },
+    { "type": "text", "id": "label_more", "label": "更多场景", "default": "换个场景看看" },
+    { "type": "header", "content": "整场预演" },
+    { "type": "text", "id": "label_open", "label": "第一段", "default": "开场" },
+    { "type": "text", "id": "label_mid", "label": "中间段", "default": "热场" },
+    { "type": "text", "id": "label_finale", "label": "最后一段", "default": "压轴" },
+    { "type": "text", "id": "label_solo", "label": "只有一段时", "default": "实拍" },
+    { "type": "text", "id": "label_play", "label": "播放按钮", "default": "预演整场" },
+    { "type": "text", "id": "label_again", "label": "重播", "default": "再看一遍" },
+    { "type": "text", "id": "label_added", "label": "加购成功", "default": "已加入购物车" },
+    { "type": "text", "id": "label_go", "label": "去结算", "default": "去结算" }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,615 @@
+<link rel="preconnect" href="https://cdn.shopify.com">
+{{ 'order-menu.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'order-menu.js' | asset_url }}" defer="defer"></script>
+<script src="{{ 'om-search.js' | asset_url }}" defer="defer"></script>
+<script src="{{ 'om-cinema.js' | asset_url }}" defer="defer"></script>
+{%- render 'om-num-font' -%}
+{%- liquid
+  assign s = section.settings
+  assign store_name = s.store_name | default: shop.name
+  assign cats = s.collections
+  assign strip = s.strip_prefix
+  assign show_current = false
+  assign initial = ''
+  if template.name == 'collection' and collection
+    assign show_current = true
+    for c in cats
+      if c.id == collection.id
+        assign show_current = false
+        assign initial = 'om-g-' | append: collection.id
+      endif
+    endfor
+  endif
+  assign use_all = false
+  if cats == blank and show_current == false
+    assign use_all = true
+  endif
+  assign bc = s.banner_collection
+  assign bimg = s.banner_image | default: bc.image
+  assign blink = s.banner_link | default: bc.url
+  assign minus_label = 'products.product.quantity.decrease' | t: product: ''
+  assign cards_first = false
+  if s.card_groups > 0
+    assign cards_first = true
+  endif
+-%}
+<div
+  class="om color-{{ s.color_scheme }}"
+  data-om{% if s.card_previews %} data-card-prev{% endif %}
+  data-money-format="{{ shop.money_format | strip_html | escape }}"
+  data-root="{{ routes.root_url }}"
+  data-initial="{{ initial }}"
+  data-count="{{ cart.item_count }}"
+  data-total="{{ cart.total_price }}"
+  data-label-detail="{{ s.label_detail | escape }}"
+  data-label-full="{{ s.label_full | escape }}"
+  data-added="{{ s.label_added | escape }}"
+  data-error="{{ 'sections.cart.cart_error' | t | escape }}"
+  data-label-add="{{ s.label_add | escape }}"
+  data-label-sold-out="{{ s.label_sold_out | escape }}"
+  data-label-plus="{{ 'products.product.quantity.increase' | t: product: '' | escape }}"
+  data-label-minus="{{ 'products.product.quantity.decrease' | t: product: '' | escape }}"
+  data-label-close="{{ 'accessibility.close' | t | escape }}"
+  style="--om-price: {{ s.price_color }};"
+>
+  {%- if s.show_search -%}
+  <div class="om-amb" aria-hidden="true"></div>
+  {%- assign sticky_notices = section.blocks | where: 'type', 'notice' -%}
+  <div class="om-stickybar" data-om-stickybar aria-hidden="true">
+    <div class="om-stickybar__row">
+      <button type="button" class="om-search om-search--mini" data-om-sopen tabindex="-1">{%- render 'om-icon', icon: 'search' -%}<span data-om-hint2>{{ s.search_placeholder | escape }}</span></button>
+      {%- if sticky_notices.size > 0 -%}
+        <button type="button" class="om-sbell" data-om-sbell tabindex="-1" aria-label="{{ s.label_notice | escape }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/><path d="M12 3v2"/></svg><span class="om-sbell__dot"></span></button>
+      {%- endif -%}
+    </div>
+    {%- if sticky_notices.size > 0 -%}<div class="om-snotice" data-om-snotice></div>{%- endif -%}
+  </div>
+  {%- endif -%}
+  <div class="om__inner">
+    <div class="om-top">
+      <div class="om-store">
+        <p class="om-store__name">{%- render 'om-icon', icon: 'pin' -%}<span>{{ store_name | escape }}</span></p>
+        {%- if s.store_note != blank -%}
+          <p class="om-store__note">{{ s.store_note | escape }}</p>
+        {%- endif -%}
+      </div>
+      {%- render 'om-share-btn', cls: 'om-share-btn--top' -%}
+      {%- if s.show_search -%}
+        <form action="{{ routes.search_url }}" method="get" role="search" class="om-search" data-om-searchbox>
+          {%- render 'om-icon', icon: 'search' -%}
+          <input type="hidden" name="type" value="product">
+          <label class="visually-hidden" for="om-q-{{ section.id }}">{{ s.search_placeholder | escape }}</label>
+          <input id="om-q-{{ section.id }}" type="search" name="q" value="{{ search.terms | escape }}" placeholder="{{ s.search_placeholder | escape }}" autocomplete="off">
+          <span class="om-search__hint" data-om-hint aria-hidden="true"></span>
+        </form>
+      {%- endif -%}
+      {%- assign notices = section.blocks | where: 'type', 'notice' -%}
+      {%- if notices.size > 0 -%}
+        <div class="om-notice" data-om-notice role="region" aria-label="{{ s.label_notice | escape }}">
+          <span class="om-notice__bell" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/><path d="M12 3v2"/></svg></span>
+          <div class="om-notice__track" data-om-ntrack aria-live="polite">
+            {%- for b in notices -%}
+              {%- if b.settings.link != blank -%}
+                <a class="om-notice__item{% if forloop.first %} is-on{% endif %}" href="{{ b.settings.link }}" {{ b.shopify_attributes }}>{{ b.settings.text | escape }}<span aria-hidden="true"> ›</span></a>
+              {%- else -%}
+                <p class="om-notice__item{% if forloop.first %} is-on{% endif %}" {{ b.shopify_attributes }}>{{ b.settings.text | escape }}</p>
+              {%- endif -%}
+            {%- endfor -%}
+          </div>
+          <button type="button" class="om-notice__x" data-om-nclose aria-label="{{ 'accessibility.close' | t | escape }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </div>
+      {%- endif -%}
+    </div>
+
+    {%- liquid
+      assign hp = s.hero_product
+      assign hm = nil
+      if hp != blank
+        assign hm = hp.media | where: 'media_type', 'video' | first
+      endif
+    -%}
+    {%- if hp != blank and hm or hp != blank and s.hero_clip != blank -%}
+      {%- render 'om-hero', s: s, hp: hp, hm: hm -%}
+    {%- elsif bimg or s.banner_heading != blank -%}
+      {%- if blink != blank -%}<a class="om-banner" href="{{ blink }}">{%- else -%}<div class="om-banner">{%- endif -%}
+        {%- if bimg -%}
+          {{ bimg | image_url: width: 1600 | image_tag: widths: '600, 900, 1200, 1600', sizes: '(min-width: 1200px) 1150px, 100vw', alt: '', loading: 'eager', fetchpriority: 'high' }}
+        {%- endif -%}
+        {%- if s.banner_heading != blank or s.banner_kicker != blank -%}
+          <span class="om-banner__text">
+            {%- if s.banner_kicker != blank -%}<span class="om-banner__kicker">{{ s.banner_kicker | escape }}</span>{%- endif -%}
+            {%- if s.banner_heading != blank -%}<span class="om-banner__title">{{ s.banner_heading | escape }}</span>{%- endif -%}
+          </span>
+        {%- endif -%}
+      {%- if blink != blank -%}</a>{%- else -%}</div>{%- endif -%}
+    {%- endif -%}
+
+    <div class="om-body">
+      {%- assign nav_lines = s.nav_map | newline_to_br | split: '<br />' -%}
+      <nav class="om-nav" aria-label="{{ s.label_nav | escape }}" data-om-nav>
+        {%- if show_current -%}
+          {%- capture full -%}{%- render 'om-cat-title', c: collection, strip: strip -%}{%- endcapture -%}
+          <a class="om-nav__it om-nav--g0" href="#om-g-{{ collection.id }}" data-om-cat="om-g-{{ collection.id }}" aria-current="true"><span class="om-nav__ic">{%- render 'om-cat-icon', t: full -%}</span><span class="om-nav__tx">{{ full }}</span></a>
+        {%- endif -%}
+        {%- if use_all -%}
+          {%- capture full -%}{%- render 'om-cat-title', c: collections.all, strip: strip -%}{%- endcapture -%}
+          <a class="om-nav__it om-nav--g0" href="#om-g-{{ collections.all.id }}" data-om-cat="om-g-{{ collections.all.id }}" aria-current="true"><span class="om-nav__ic">{%- render 'om-cat-icon', t: full -%}</span><span class="om-nav__tx">{{ full }}</span></a>
+        {%- endif -%}
+        {%- assign prev_g = "" -%}{%- assign band_open = false -%}
+        {%- for c in cats -%}
+          {%- liquid
+            assign is_on = false
+            if initial != blank
+              if c.id == collection.id
+                assign is_on = true
+              endif
+            elsif forloop.first and show_current == false
+              assign is_on = true
+            endif
+            capture full
+              render 'om-cat-title', c: c, strip: strip
+            endcapture
+            assign full = full | strip
+            assign short = full
+            assign g = ''
+            for line in nav_lines
+              assign parts = line | strip | split: '='
+              if parts.size > 1
+                assign key = parts[0] | strip
+                if key == full or key == c.handle or key == c.title
+                  assign short = parts[1] | strip | escape
+                  assign g = parts[2] | strip
+                  break
+                endif
+              endif
+            endfor
+            case g
+              when '升空'
+                assign gk = 'g1'
+              when '地面'
+                assign gk = 'g2'
+              when '手持'
+                assign gk = 'g3'
+              when '经典'
+                assign gk = 'g4'
+              else
+                assign gk = 'g0'
+            endcase
+          -%}
+          {%- if g != prev_g -%}
+            {%- if band_open -%}</div>{%- assign band_open = false -%}{%- endif -%}
+            {%- if g != blank -%}<div class="om-nav__band om-nav--{{ gk }}"><p class="om-nav__grp" aria-hidden="true">{{ g | escape }}</p>{%- assign band_open = true -%}{%- endif -%}
+          {%- endif -%}
+          {%- assign prev_g = g -%}
+          <a class="om-nav__it om-nav--{{ gk }}" href="#om-g-{{ c.id }}" data-om-cat="om-g-{{ c.id }}"{% if is_on %} aria-current="true"{% endif %}{% if short != full %} title="{{ full }}"{% endif %}><span class="om-nav__ic">{%- render 'om-cat-icon', t: full -%}</span><span class="om-nav__tx">{{ short }}</span></a>
+        {%- endfor -%}
+        {%- if band_open -%}</div>{%- endif -%}
+      </nav>
+      <div class="om-list">
+        {%- if show_current -%}
+          {%- render 'om-group', c: collection, limit: s.products_limit, strip: strip, cards: cards_first, minus_label: minus_label, add_label: s.label_add, pick_label: s.label_pick, sold_out: s.label_sold_out, from_suffix: s.label_from -%}
+        {%- endif -%}
+        {%- if use_all -%}
+          {%- render 'om-group', c: collections.all, limit: s.products_limit, strip: strip, cards: cards_first, minus_label: minus_label, add_label: s.label_add, pick_label: s.label_pick, sold_out: s.label_sold_out, from_suffix: s.label_from -%}
+        {%- endif -%}
+        {%- for c in cats -%}
+          {%- liquid
+            assign is_cards = false
+            if forloop.index <= s.card_groups
+              assign is_cards = true
+            endif
+          -%}
+          {%- capture lgk -%}{%- render 'om-cat-gk', c: c, strip: strip, lines: nav_lines -%}{%- endcapture -%}
+          {%- render 'om-group', c: c, gk: lgk, limit: s.products_limit, strip: strip, cards: is_cards, minus_label: minus_label, add_label: s.label_add, pick_label: s.label_pick, sold_out: s.label_sold_out, from_suffix: s.label_from -%}
+        {%- endfor -%}
+      </div>
+    </div>
+  </div>
+
+  <div class="om-cartbar" data-om-cartbar{% if cart.item_count == 0 %} hidden{% endif %}>
+    <button type="button" class="om-cartbar__open" data-om-open-cart aria-haspopup="dialog">
+      <span class="om-cartbar__icon">{%- render 'om-icon', icon: 'bag' -%}<span class="om-badge" data-om-count>{{ cart.item_count }}</span></span>
+      <span class="om-cartbar__total" data-om-total>{{ cart.total_price | money }}</span>
+      <span class="visually-hidden">{{ s.label_view_cart | escape }}</span>
+    </button>
+    <form action="{{ routes.cart_url }}" method="post">
+      {%- assign om_sc = settings.share_cart_btn | default: '分享清单' -%}{%- render 'om-share-btn', kind: 'cart', cls: 'om-share-btn--cart om-share-btn--pill', label: om_sc -%}
+      <button type="submit" name="checkout" class="om-cartbar__checkout">{{ s.label_checkout | escape }}</button>
+    </form>
+  </div>
+
+  <dialog class="om-dialog" data-om-drawer aria-labelledby="om-dt-{{ section.id }}">
+    <div class="om-dialog__inner">
+      <div class="om-dialog__head">
+        <h2 class="om-dialog__title" id="om-dt-{{ section.id }}">{{ s.label_cart_title | escape }}</h2>
+        <button type="button" class="om-link" data-om-clear>{{ s.label_clear | escape }}</button>
+        <button type="button" class="om-x" data-om-close aria-label="{{ 'accessibility.close' | t | escape }}">{%- render 'om-icon', icon: 'close' -%}</button>
+      </div>
+      <ul class="om-lines" role="list" data-om-lines></ul>
+      <form action="{{ routes.cart_url }}" method="post">
+        {%- assign om_sc = settings.share_cart_btn | default: '分享清单' -%}{%- render 'om-share-btn', kind: 'cart', cls: 'om-share-btn--cart om-share-btn--pill', label: om_sc -%}
+        <button type="submit" name="checkout" class="om-btn">{{ s.label_checkout | escape }} · <span data-om-total>{{ cart.total_price | money }}</span></button>
+      </form>
+    </div>
+  </dialog>
+
+  {%- if s.show_search -%}
+  <dialog class="om-dialog om-sdlg" data-om-search aria-label="{{ s.search_placeholder | escape }}"
+    data-hot="{{ s.search_hot | escape }}"
+    data-label-hot="{{ s.label_hot | escape }}"
+    data-label-recent="{{ s.label_recent | escape }}"
+    data-label-clear="{{ s.label_clear_recent | escape }}"
+    data-label-cats="{{ s.label_search_cats | escape }}"
+    data-empty="{{ s.search_empty | escape }}">
+    <div class="om-dialog__inner">
+      <div class="om-sdlg__bar">
+        <form class="om-search" action="{{ routes.search_url }}" method="get" role="search" data-om-sform>
+          {%- render 'om-icon', icon: 'search' -%}
+          <input type="hidden" name="type" value="product">
+          <input type="search" name="q" data-om-sq enterkeyhint="search" autocomplete="off" placeholder="{{ s.search_placeholder | escape }}" aria-label="{{ s.search_placeholder | escape }}">
+        </form>
+        <button type="button" class="om-sdlg__cancel" data-om-close>{{ s.label_cancel | escape }}</button>
+      </div>
+      <div class="om-sdlg__body" data-om-sbody aria-live="polite"></div>
+      <div class="om-sdlg__foot" data-om-sfoot{% if cart.item_count == 0 %} hidden{% endif %}>
+        <button type="button" class="om-cartbar__open" data-om-open-cart aria-haspopup="dialog">
+          <span class="om-cartbar__icon">{%- render 'om-icon', icon: 'bag' -%}<span class="om-badge" data-om-count>{{ cart.item_count }}</span></span>
+          <span class="om-cartbar__total" data-om-total>{{ cart.total_price | money }}</span>
+          <span class="visually-hidden">{{ s.label_view_cart | escape }}</span>
+        </button>
+        <form action="{{ routes.cart_url }}" method="post">
+          {%- assign om_sc = settings.share_cart_btn | default: '分享清单' -%}{%- render 'om-share-btn', kind: 'cart', cls: 'om-share-btn--cart om-share-btn--pill', label: om_sc -%}
+          <button type="submit" name="checkout" class="om-cartbar__checkout">{{ s.label_checkout | escape }}</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+  {%- endif -%}
+  <dialog class="om-dialog om-cine" data-om-cine aria-label="{{ s.label_video | escape }}"
+    data-label-video="{{ s.label_video | escape }}" data-label-add="{{ s.label_add | escape }}" data-label-pick="{{ s.label_pick | escape }}" data-label-swipe="{{ s.label_swipe | escape }}">
+    <div class="om-cine__track" data-cine-track></div>
+    <div class="om-cine__top">
+      <button type="button" class="om-cine__x" data-cine-close aria-label="{{ 'accessibility.close' | t | escape }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <span class="om-cine__count" data-cine-count></span>
+      <button type="button" class="om-cine__cart" data-om-sfoot data-om-open-cart aria-haspopup="dialog"{% if cart.item_count == 0 %} hidden{% endif %}><span class="om-cartbar__icon">{%- render 'om-icon', icon: 'bag' -%}<span class="om-badge" data-om-count>{{ cart.item_count }}</span></span></button>
+    </div>
+    <div class="om-cine__rail">
+      <button type="button" class="om-cine__btn" data-cine-sound aria-pressed="false"><svg class="i-on" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><svg class="i-off" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9.5l5 5M22 9.5l-5 5"/></svg><span>{{ s.label_sound | escape }}</span></button>
+      <button type="button" class="om-cine__btn" data-cine-slow aria-pressed="false"><b>0.5×</b><span>{{ s.label_slow | escape }}</span></button>
+      <button type="button" class="om-cine__btn" data-cine-replay><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg><span>{{ s.label_replay | escape }}</span></button>
+    </div>
+    <div class="om-cine__bottom">
+      <div class="om-cine__prog" data-cine-prog><span data-cine-fill></span><i data-cine-knob></i></div>
+      <span class="om-cine__time" data-cine-time>0:00</span>
+    </div>
+    <span class="om-cine__hint" data-cine-hint aria-hidden="true"></span>
+  </dialog>
+  <dialog class="om-dialog" data-om-sheet aria-label="{{ s.label_pick | escape }}">
+    <div class="om-dialog__inner" data-om-sheet-body></div>
+  </dialog>
+
+  <div class="om-toast" role="status" aria-live="polite" data-om-toast></div>
+</div>
+
+{% schema %}
+{
+  "name": "点单菜单",
+  "tag": "section",
+  "class": "section-order-menu",
+  "settings": [
+    { "type": "header", "content": "首屏主视频" },
+    { "type": "product", "id": "hero_product", "label": "主视频商品", "info": "选一个带视频的商品，首屏循环播放它的实拍，点击进入全屏。留空则显示横幅图。" },
+    { "type": "video", "id": "hero_clip", "label": "专用短片（可选）", "info": "上传 5–8 秒的精剪会优先使用，加载更快、更省电。" },
+    { "type": "range", "id": "hero_start", "label": "从第几秒开始", "min": 0, "max": 60, "step": 1, "unit": "秒", "default": 0 },
+    { "type": "range", "id": "hero_len", "label": "循环片段长度", "info": "0 表示整条循环；上传了专用短片时忽略这两项", "min": 0, "max": 30, "step": 1, "unit": "秒", "default": 12 },
+    { "type": "text", "id": "hero_kicker", "label": "角标文字", "default": "镇店之宝 · 实拍" },
+    { "type": "text", "id": "hero_title", "label": "标题", "info": "留空则用商品名" },
+    { "type": "text", "id": "hero_cta", "label": "按钮文字", "default": "看燃放" },
+    { "type": "checkbox", "id": "card_previews", "label": "商品卡片自动预览视频", "info": "会明显增加耗电和发热，默认关闭", "default": false },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "配色方案",
+      "default": "scheme-1"
+    },
+    {
+      "type": "color",
+      "id": "price_color",
+      "label": "价格颜色",
+      "default": "#FFC857"
+    },
+    {
+      "type": "header",
+      "content": "门店信息（手机端顶部）"
+    },
+    {
+      "type": "text",
+      "id": "store_name",
+      "label": "店名",
+      "info": "留空则使用店铺名称"
+    },
+    {
+      "type": "text",
+      "id": "store_note",
+      "label": "店名下方说明",
+      "info": "例如营业时间、自提地址"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_search",
+      "label": "显示搜索框",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "search_placeholder",
+      "label": "搜索框提示文字",
+      "default": "搜索商品"
+    },
+    {
+      "type": "text",
+      "id": "search_hot",
+      "label": "热门搜索词（逗号分隔）",
+      "info": "也会轮流显示在搜索框里",
+      "default": "加特林,摔炮,礼包,飞天,旋转"
+    },
+    {
+      "type": "text",
+      "id": "label_hot",
+      "label": "热门搜索标题",
+      "default": "热门搜索"
+    },
+    {
+      "type": "text",
+      "id": "label_recent",
+      "label": "最近搜索标题",
+      "default": "最近搜过"
+    },
+    {
+      "type": "text",
+      "id": "label_clear_recent",
+      "label": "清空最近搜索",
+      "default": "清空"
+    },
+    {
+      "type": "text",
+      "id": "label_search_cats",
+      "label": "按分类找标题",
+      "default": "按分类找"
+    },
+    {
+      "type": "text",
+      "id": "search_empty",
+      "label": "没有结果时的提示",
+      "default": "没找到相关烟花，换个词或按分类找找"
+    },
+    {
+      "type": "text",
+      "id": "label_cancel",
+      "label": "取消按钮",
+      "default": "取消"
+    },
+    {
+      "type": "text",
+      "id": "label_notice",
+      "label": "通知条名称（读屏用）",
+      "default": "店铺通知"
+    },
+    {
+      "type": "header",
+      "content": "横幅"
+    },
+    {
+      "type": "collection",
+      "id": "banner_collection",
+      "label": "横幅推荐分类",
+      "info": "横幅默认使用这个分类的图片和链接"
+    },
+    {
+      "type": "image_picker",
+      "id": "banner_image",
+      "label": "横幅图片（可选，覆盖分类图片）"
+    },
+    {
+      "type": "url",
+      "id": "banner_link",
+      "label": "横幅链接（可选）"
+    },
+    {
+      "type": "text",
+      "id": "banner_kicker",
+      "label": "横幅小标题",
+      "default": "本周上新"
+    },
+    {
+      "type": "text",
+      "id": "banner_heading",
+      "label": "横幅标题",
+      "default": "新品已到店"
+    },
+    {
+      "type": "header",
+      "content": "分类与商品"
+    },
+    {
+      "type": "collection_list",
+      "id": "collections",
+      "label": "左侧分类（按顺序显示）",
+      "limit": 30
+    },
+    {
+      "type": "textarea",
+      "id": "nav_map",
+      "label": "分类短名与分组",
+      "info": "每行一个：分类名=短名=分组。分组可填 升空、地面、手持、经典、精选，相邻同组只显示一次组名。没写的分类显示原名。",
+      "default": "2025新款到店=新款=精选\n大烟花=大烟花=升空\n飞天类=飞天=升空\n飞天大喷花=飞天喷花=升空\n加特林=加特林=升空\n地喷类烟花=地喷=地面\n地面旋转类(大)=旋转·大=地面\n地面旋转类(小)=旋转·小=地面\n手持吐珠类=吐珠=手持\n手持喷花类=手持喷花=手持\n摔炮=摔炮=手持\n常规类=常规=经典\n草=草=经典\n礼包=礼包=经典\n地面旋转类大=旋转·大=地面\n地面旋转类小=旋转·小=地面\n加特林-1=加特林=升空"
+    },
+    {
+      "type": "range",
+      "id": "card_groups",
+      "label": "前几个分类用大图卡片",
+      "min": 0,
+      "max": 6,
+      "step": 1,
+      "default": 1
+    },
+    {
+      "type": "range",
+      "id": "products_limit",
+      "label": "每个分类最多显示商品数",
+      "min": 4,
+      "max": 50,
+      "step": 2,
+      "default": 30
+    },
+    {
+      "type": "checkbox",
+      "id": "strip_prefix",
+      "label": "去掉分类名前面的排序字母",
+      "info": "例如「A地喷类烟花」显示为「地喷类烟花」",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "按钮与提示文字"
+    },
+    {
+      "type": "text",
+      "id": "label_nav",
+      "label": "分类栏名称（读屏用）",
+      "default": "商品分类"
+    },
+    {
+      "type": "text",
+      "id": "label_add",
+      "label": "加入购物车",
+      "default": "加入购物车"
+    },
+    {
+      "type": "text",
+      "id": "label_pick",
+      "label": "选规格",
+      "default": "选规格"
+    },
+    {
+      "type": "text",
+      "id": "label_sold_out",
+      "label": "售罄",
+      "default": "售罄"
+    },
+    {
+      "type": "text",
+      "id": "label_from",
+      "label": "多规格价格后缀",
+      "default": "起"
+    },
+    {
+      "type": "text",
+      "id": "label_added",
+      "label": "加购成功提示",
+      "default": "已加入购物车"
+    },
+    {
+      "type": "text",
+      "id": "label_view_cart",
+      "label": "查看购物车（读屏用）",
+      "default": "查看购物车"
+    },
+    {
+      "type": "text",
+      "id": "label_cart_title",
+      "label": "购物车标题",
+      "default": "已选商品"
+    },
+    {
+      "type": "text",
+      "id": "label_clear",
+      "label": "清空购物车",
+      "default": "清空"
+    },
+    {
+      "type": "text",
+      "id": "label_checkout",
+      "label": "结算按钮",
+      "default": "去结算"
+    },
+    {
+      "type": "text",
+      "id": "label_detail",
+      "label": "商品详情弹窗名称（读屏用）",
+      "default": "商品详情"
+    },
+    {
+      "type": "text",
+      "id": "label_full",
+      "label": "查看完整详情链接",
+      "default": "查看完整详情"
+    },
+    {
+      "type": "header",
+      "content": "燃放视频"
+    },
+    {
+      "type": "text",
+      "id": "label_video",
+      "label": "视频角标",
+      "default": "燃放实拍"
+    },
+    {
+      "type": "text",
+      "id": "label_sound",
+      "label": "声音按钮",
+      "default": "声音"
+    },
+    {
+      "type": "text",
+      "id": "label_slow",
+      "label": "慢放按钮",
+      "default": "慢放"
+    },
+    {
+      "type": "text",
+      "id": "label_replay",
+      "label": "重播按钮",
+      "default": "重播"
+    },
+    {
+      "type": "text",
+      "id": "label_swipe",
+      "label": "上滑提示",
+      "default": "上滑看下一款"
+    }
+  ],
+  "presets": [
+    {
+      "name": "点单菜单",
+      "blocks": [
+        {
+          "type": "notice"
+        }
+      ]
+    }
+  ],
+  "blocks": [
+    {
+      "type": "notice",
+      "name": "通知",
+      "limit": 6,
+      "settings": [
+        {
+          "type": "text",
+          "id": "text",
+          "label": "通知内容",
+          "default": "请遵守当地燃放规定，安全燃放"
+        },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "点击跳转（可不填）"
+        }
+      ]
+    }
+  ],
+  "max_blocks": 6
+}
+{% endschema %}

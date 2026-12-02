@@ -1,0 +1,104 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "name": "t:sections.footer.name",
+  "type": "footer",
+  "sections": {
+    "footer": {
+      "type": "footer",
+      "settings": {
+        "color_scheme": "scheme-1",
+        "newsletter_enable": true,
+        "newsletter_heading": "订阅上新通知",
+        "enable_follow_on_shop": false,
+        "show_social": true,
+        "enable_country_selector": true,
+        "enable_language_selector": true,
+        "payment_enable": false,
+        "show_policy": false,
+        "margin_top": 0,
+        "padding_top": 36,
+        "padding_bottom": 36
+      }
+    },
+    "tabbar": {
+      "type": "order-tabbar",
+      "blocks": {
+        "t1": {
+          "type": "tab",
+          "settings": {
+            "label": "点单",
+            "icon": "home",
+            "link": ""
+          }
+        },
+        "t2": {
+          "type": "tab",
+          "settings": {
+            "label": "发现",
+            "icon": "spark",
+            "link": "shopify://blogs/discover"
+          }
+        },
+        "t3": {
+          "type": "tab",
+          "settings": {
+            "label": "购物车",
+            "icon": "cart",
+            "link": ""
+          }
+        },
+        "t4": {
+          "type": "tab",
+          "settings": {
+            "label": "我的",
+            "icon": "user",
+            "link": ""
+          }
+        }
+      },
+      "block_order": [
+        "t1",
+        "t2",
+        "t3",
+        "t4"
+      ],
+      "settings": {
+        "label": "主导航"
+      }
+    },
+    "contact": {
+      "type": "order-contact",
+      "settings": {
+        "link": "https://work.weixin.qq.com/kfid/kfc56ce604c91dfb330",
+        "image": "shopify://shop_images/IMG_6024.png",
+        "label": ""
+      }
+    },
+    "festive": {
+      "type": "om-festive",
+      "settings": {
+        "snow": true,
+        "amount": 36,
+        "trees": true,
+        "ornaments": true,
+        "title_snow": true,
+        "scene": true,
+        "sky": true
+      }
+    }
+  },
+  "order": [
+    "footer",
+    "tabbar",
+    "contact",
+    "festive"
+  ]
+}

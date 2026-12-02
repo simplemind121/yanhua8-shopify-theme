@@ -1,0 +1,19 @@
+{%- comment -%} Echoes "pieces|total_cents|products" for the article's bundle {%- endcomment -%}
+{%- liquid
+  assign n = 0
+  assign t = 0
+  assign k = 0
+  for p in a.metafields.custom.bundle.value
+    if p.available
+      capture q
+        render 'om-disc-qty', a: a, h: p.handle
+      endcapture
+      assign q = q | plus: 0
+      assign n = n | plus: q
+      assign line = p.selected_or_first_available_variant.price | times: q
+      assign t = t | plus: line
+      assign k = k | plus: 1
+    endif
+  endfor
+  echo n | append: '|' | append: t | append: '|' | append: k
+-%}

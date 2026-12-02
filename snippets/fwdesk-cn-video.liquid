@@ -1,0 +1,112 @@
+{%- comment -%}
+  烟花产品台（ADR 0022）：商品视频在微信里、或者访客在中国大陆时，先播厂家国内的地址。
+  地址由产品台同步时写进隐藏字段 product.metafields.fwdesk.media（{"cn_video": "..."}）。
+  国内地址打不开时浏览器自动换下一个来源（Shopify 那份）；能打开但 8 秒还没播起来，也换回 Shopify 那份。
+  用法：商品页的「自定义 Liquid」区块里 {% render 'fwdesk-cn-video', product: product %}；删掉那个区块就停用。
+{%- endcomment -%}
+{%- assign fw_media = product.metafields.fwdesk.media.value -%}
+{%- if fw_media.cn_video != blank -%}
+<script>
+(function () {
+  var cn = {{ fw_media.cn_video | json }};
+  if (!/^https:\/\//.test(cn)) return;
+  var ua = navigator.userAgent || '';
+  var tz = '';
+  try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+  var wechat = /MicroMessenger/i.test(ua);
+  var mainland = /^Asia\/(Shanghai|Chongqing|Chungking|Harbin|Urumqi|Kashgar)$/.test(tz);
+  if (!wechat && !mainland) return;
+
+  var STALL_MS = 8000;
+  function isShopify(url) {
+    return /\/cdn\/shop\/videos\/|cdn\.shopify\.com\/videos\//.test(url || '');
+  }
+
+  function patch(video) {
+    if (video.querySelector('source[data-fw-cn]')) return;
+    var src = video.getAttribute('src');
+    if (src && isShopify(src)) {
+      var orig = document.createElement('source');
+      orig.setAttribute('src', src);
+      orig.setAttribute('type', 'video/mp4');
+      video.removeAttribute('src');
+      video.appendChild(orig);
+    }
+    var shopify = false;
+    var sources = video.querySelectorAll('source');
+    for (var i = 0; i < sources.length; i++) {
+      if (isShopify(sources[i].getAttribute('src'))) shopify = true;
+    }
+    if (!shopify) return;
+    var mine = document.createElement('source');
+    mine.setAttribute('src', cn);
+    mine.setAttribute('type', 'video/mp4');
+    mine.setAttribute('data-fw-cn', '');
+    video.insertBefore(mine, video.firstChild);
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
+    video.setAttribute('x5-playsinline', '');
+  }
+
+  function watch(video) {
+    if (video.__fwWatch || !video.querySelector('source[data-fw-cn]')) return;
+    video.__fwWatch = true;
+    if (video.currentSrc && video.currentSrc !== cn) video.load();
+    var timer = null;
+    function back() {
+      var mine = video.querySelector('source[data-fw-cn]');
+      if (!mine || (video.currentSrc && video.currentSrc !== cn)) return;
+      var at = video.currentTime || 0;
+      var playing = !video.paused;
+      mine.parentNode.removeChild(mine);
+      video.load();
+      if (at) {
+        video.addEventListener('loadedmetadata', function () {
+          try { video.currentTime = at; } catch (e) {}
+        }, { once: true });
+      }
+      if (playing) {
+        var p = video.play();
+        if (p && p.catch) p.catch(function () {});
+      }
+    }
+    function arm() {
+      clearTimeout(timer);
+      timer = setTimeout(function () { if (video.readyState < 3) back(); }, STALL_MS);
+    }
+    function calm() { clearTimeout(timer); }
+    video.addEventListener('play', arm);
+    video.addEventListener('waiting', arm);
+    video.addEventListener('playing', calm);
+    video.addEventListener('canplay', calm);
+    if (video.autoplay && video.paused) arm();
+  }
+
+  function scan(root) {
+    var videos = root.querySelectorAll ? root.querySelectorAll('video') : [];
+    for (var i = 0; i < videos.length; i++) {
+      patch(videos[i]);
+      if (videos[i].isConnected) watch(videos[i]);
+    }
+    var templates = root.querySelectorAll ? root.querySelectorAll('template') : [];
+    for (var j = 0; j < templates.length; j++) scan(templates[j].content);
+  }
+
+  function start() {
+    scan(document);
+    new MutationObserver(function (changes) {
+      for (var i = 0; i < changes.length; i++) {
+        var added = changes[i].addedNodes;
+        for (var j = 0; j < added.length; j++) {
+          var node = added[j];
+          if (node.nodeType !== 1) continue;
+          if (node.tagName === 'VIDEO') { patch(node); watch(node); } else { scan(node); }
+        }
+      }
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+</script>
+{%- endif -%}

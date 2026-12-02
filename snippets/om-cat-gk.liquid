@@ -1,0 +1,27 @@
+{%- capture full -%}{%- render 'om-cat-title', c: c, strip: strip -%}{%- endcapture -%}
+{%- liquid
+  assign full = full | strip
+  assign g = ''
+  for line in lines
+    assign parts = line | strip | split: '='
+    if parts.size > 2
+      assign key = parts[0] | strip
+      if key == full or key == c.handle or key == c.title
+        assign g = parts[2] | strip
+        break
+      endif
+    endif
+  endfor
+  case g
+    when '升空'
+      echo 'g1'
+    when '地面'
+      echo 'g2'
+    when '手持'
+      echo 'g3'
+    when '经典'
+      echo 'g4'
+    else
+      echo 'g0'
+  endcase
+-%}

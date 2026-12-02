@@ -1,0 +1,14 @@
+{%- liquid
+  assign t = c.title | strip
+  if strip and t.size > 1
+    assign letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+    assign first = t | slice: 0
+    assign second = t | slice: 1
+    if letters contains first
+      unless letters contains second
+        assign t = t | slice: 1, 200 | strip
+      endunless
+    endif
+  endif
+  echo t | escape
+-%}

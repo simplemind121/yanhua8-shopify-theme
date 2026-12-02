@@ -1,0 +1,97 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "menu": {
+      "type": "order-menu",
+      "blocks": {
+        "notice-1": {
+          "type": "notice",
+          "settings": {
+            "text": "请遵守当地燃放规定，安全燃放",
+            "link": ""
+          }
+        },
+        "notice-2": {
+          "type": "notice",
+          "settings": {
+            "text": "新品陆续到店，欢迎选购",
+            "link": ""
+          }
+        }
+      },
+      "block_order": [
+        "notice-1",
+        "notice-2"
+      ],
+      "settings": {
+        "color_scheme": "scheme-1",
+        "price_color": "#f0cf8a",
+        "store_name": "",
+        "store_note": "",
+        "show_search": true,
+        "search_placeholder": "搜索烟花",
+        "search_hot": "加特林,摔炮,礼包,飞天,旋转",
+        "label_hot": "热门搜索",
+        "label_recent": "最近搜过",
+        "label_clear_recent": "清空",
+        "label_search_cats": "按分类找",
+        "search_empty": "没找到相关烟花，换个词或按分类找找",
+        "label_cancel": "取消",
+        "label_notice": "店铺通知",
+        "banner_collection": "大烟花",
+        "banner_link": "",
+        "banner_kicker": "年货必备",
+        "banner_heading": "大烟花 · 过年就要放得响",
+        "collections": [
+          "2025新款到店",
+          "大烟花",
+          "飞天类",
+          "飞天大喷花",
+          "加特林-1",
+          "地喷类烟花",
+          "地面旋转类大",
+          "地面旋转类小",
+          "手持吐珠类",
+          "手持喷花类",
+          "摔炮",
+          "常规类",
+          "草",
+          "礼包"
+        ],
+        "nav_map": "2025新款到店=新款=精选\n大烟花=大烟花=升空\n飞天类=飞天=升空\n飞天大喷花=飞天喷花=升空\n加特林=加特林=升空\n地喷类烟花=地喷=地面\n地面旋转类(大)=旋转·大=地面\n地面旋转类(小)=旋转·小=地面\n手持吐珠类=吐珠=手持\n手持喷花类=手持喷花=手持\n摔炮=摔炮=手持\n常规类=常规=经典\n草=草=经典\n礼包=礼包=经典\n地面旋转类大=旋转·大=地面\n地面旋转类小=旋转·小=地面\n加特林-1=加特林=升空",
+        "card_groups": 2,
+        "products_limit": 50,
+        "strip_prefix": true,
+        "label_nav": "商品分类",
+        "label_add": "加入购物车",
+        "label_pick": "选规格",
+        "label_sold_out": "售罄",
+        "label_from": "起",
+        "label_added": "已加入购物车",
+        "label_view_cart": "查看购物车",
+        "label_cart_title": "已选商品",
+        "label_clear": "清空",
+        "label_checkout": "去结算",
+        "label_detail": "商品详情",
+        "label_full": "查看完整详情",
+        "hero_product": "fwdesk-42",
+        "hero_kicker": "镇店之宝 · 实拍",
+        "hero_cta": "看燃放",
+        "hero_start": 0,
+        "hero_len": 12,
+        "card_previews": false
+      }
+    }
+  },
+  "order": [
+    "menu"
+  ]
+}

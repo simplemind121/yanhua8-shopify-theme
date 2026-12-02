@@ -1,0 +1,14 @@
+{%- comment -%} Default quantity for product handle h in article a. Tag format: p1:handle*5 {%- endcomment -%}
+{%- liquid
+  assign q = 1
+  for t in a.tags
+    assign kv = t | split: ':'
+    if kv.size > 1
+      assign hq = kv[1] | split: '*'
+      if hq[0] == h and hq.size > 1
+        assign q = hq[1] | plus: 0
+      endif
+    endif
+  endfor
+  echo q
+-%}

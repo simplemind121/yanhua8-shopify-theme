@@ -1,0 +1,20 @@
+{%- assign s = section.settings -%}
+<div hidden data-om-festive data-snow="{{ s.snow }}" data-amount="{{ s.amount }}" data-trees="{{ s.trees }}" data-ornaments="{{ s.ornaments }}" data-titlesnow="{{ s.title_snow }}" data-scene="{{ s.scene }}" data-sky="{{ s.sky }}" {{ section.shopify_attributes }}></div>
+<script src="{{ 'om-festive.js' | asset_url }}" defer="defer"></script>
+
+{% schema %}
+{
+  "name": "节日氛围",
+  "settings": [
+    { "type": "checkbox", "id": "snow", "label": "全站飘雪", "default": true },
+    { "type": "range", "id": "amount", "label": "雪花数量", "min": 10, "max": 80, "step": 2, "default": 36 },
+    { "type": "checkbox", "id": "trees", "label": "横幅底部松树和灯串", "default": true },
+    { "type": "checkbox", "id": "ornaments", "label": "横幅右上角圣诞挂球", "default": true },
+    { "type": "checkbox", "id": "title_snow", "label": "类目标题积雪", "default": true },
+    { "type": "checkbox", "id": "scene", "label": "背景远山松林", "default": true },
+    { "type": "checkbox", "id": "sky", "label": "远处夜空烟花", "default": true }
+  ],
+  "enabled_on": { "groups": ["footer"] },
+  "presets": [{ "name": "节日氛围" }]
+}
+{% endschema %}

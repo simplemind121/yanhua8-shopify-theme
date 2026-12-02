@@ -1,0 +1,201 @@
+{{ 'order-menu.css' | asset_url | stylesheet_tag }}
+{{ 'om-discover.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'om-discover.js' | asset_url }}" defer="defer"></script>
+{%- render 'om-num-font' -%}
+{%- liquid
+  assign s = section.settings
+  assign scene_tag = s.scene_tag | default: '场景'
+  assign guide_tag = s.guide_tag | default: '指南'
+-%}
+<div class="om od color-{{ s.color_scheme }}" data-od data-money-format="{{ shop.money_format | strip_html | escape }}" data-cart="{{ routes.cart_url }}" data-root="{{ routes.root_url }}"
+  data-label-added="{{ s.label_added | escape }}" data-label-go="{{ s.label_go | escape }}" data-label-error="{{ 'sections.cart.cart_error' | t | escape }}">
+  <header class="od-head">
+    {%- if s.kicker != blank -%}<p class="od-kicker">{{ s.kicker | escape }}</p>{%- endif -%}
+    <h1 class="od-title">{{ s.heading | default: blog.title | escape }}</h1>
+    {%- if s.subheading != blank -%}<p class="od-sub">{{ s.subheading | escape }}</p>{%- endif -%}
+    {%- render 'om-share-btn', cls: 'om-share-btn--head' -%}
+  </header>
+
+  {%- paginate blog.articles by 50 -%}
+  {%- liquid
+    assign shorts = ''
+    for a in blog.articles
+      if a.tags contains scene_tag
+        assign sh = a.title | split: '·' | first | strip
+        assign shorts = shorts | append: sh | append: '|'
+      endif
+    endfor
+    assign all_shorts = shorts | split: '|'
+    assign groups = ''
+    assign singles = 0
+    for sh in all_shorts
+      assign c = 0
+      for x in all_shorts
+        if x == sh
+          assign c = c | plus: 1
+        endif
+      endfor
+      if c > 1
+        assign mark = '|' | append: sh | append: '|'
+        assign hay = '|' | append: groups
+        unless hay contains mark
+          assign groups = groups | append: sh | append: '|'
+        endunless
+      else
+        assign singles = singles | plus: 1
+      endif
+    endfor
+    assign group_list = groups | split: '|'
+    assign first_done = false
+  -%}
+
+  {%- if all_shorts.size > 0 -%}
+    <div class="od-sort" role="group" aria-label="{{ s.label_sort | escape }}" data-od-sortbar>
+      <button type="button" class="od-sort__b is-on" data-od-sort="scene" aria-pressed="true">{{ s.label_sort_scene | escape }}</button>
+      <button type="button" class="od-sort__b" data-od-sort="asc" aria-pressed="false">{{ s.label_sort_asc | escape }}</button>
+      <button type="button" class="od-sort__b" data-od-sort="desc" aria-pressed="false">{{ s.label_sort_desc | escape }}</button>
+    </div>
+    <div data-od-view="scene">
+    <nav class="od-chips" aria-label="{{ s.label_scenes | escape }}">
+      {%- for g in group_list -%}<a class="od-chip" href="#odg-{{ forloop.index }}">{{ g }}</a>{%- endfor -%}
+      {%- if singles > 0 -%}<a class="od-chip" href="#odg-more">{{ s.label_more_scenes | escape }}</a>{%- endif -%}
+    </nav>
+
+    {%- for g in group_list -%}
+      {%- assign gi = forloop.index -%}
+      <section class="od-group" id="odg-{{ gi }}" aria-label="{{ g }}">
+        <h2 class="od-group__h">{{ g }}<span>{{ s.label_tiers | escape }}</span></h2>
+        <div class="od-strip">
+          {%- assign keys = '' -%}
+          {%- for a in blog.articles -%}
+            {%- unless a.tags contains scene_tag -%}{%- continue -%}{%- endunless -%}
+            {%- assign sh = a.title | split: '·' | first | strip -%}
+            {%- if sh != g -%}{%- continue -%}{%- endif -%}
+            {%- capture sum -%}{%- render 'om-disc-sum', a: a -%}{%- endcapture -%}
+            {%- assign k = sum | split: '|' | slice: 1 | first | plus: 1000000000 -%}
+            {%- assign keys = keys | append: k | append: '~' | append: forloop.index | append: ',' -%}
+          {%- endfor -%}
+          {%- assign keys = keys | split: ',' | sort -%}
+          {%- for key in keys -%}
+            {%- assign want = key | split: '~' | last | plus: 0 -%}
+            {%- assign total = key | split: '~' | first | minus: 1000000000 -%}
+            {%- for a in blog.articles -%}
+              {%- if forloop.index != want -%}{%- continue -%}{%- endif -%}
+              {%- if total < s.tier_mid_from -%}{%- assign tname = s.label_tier1 -%}{%- elsif total < s.tier_top_from -%}{%- assign tname = s.label_tier2 -%}{%- else -%}{%- assign tname = s.label_tier3 -%}{%- endif -%}
+              {%- assign band = total | plus: 5000 | divided_by: 10000 | times: 100 -%}
+              {%- capture tag -%}{{ tname }} · {{ band }}档{%- endcapture -%}
+              {%- assign play = false -%}
+              {%- if first_done == false and s.hero_reel -%}{%- assign play = true -%}{%- assign first_done = true -%}{%- endif -%}
+              {%- render 'om-disc-card', a: a, s: s, tag: tag, cls: 'od-card--strip', reel: play -%}
+            {%- endfor -%}
+          {%- endfor -%}
+        </div>
+      </section>
+    {%- endfor -%}
+
+    {%- if singles > 0 -%}
+      <section class="od-group" id="odg-more" aria-label="{{ s.label_more_scenes | escape }}">
+        <h2 class="od-group__h">{{ s.label_more_scenes | escape }}</h2>
+        <div class="od-scenes">
+          {%- for a in blog.articles -%}
+            {%- unless a.tags contains scene_tag -%}{%- continue -%}{%- endunless -%}
+            {%- assign sh = a.title | split: '·' | first | strip -%}
+            {%- assign mark = '|' | append: sh | append: '|' -%}
+            {%- assign hay = '|' | append: groups -%}
+            {%- if hay contains mark -%}{%- continue -%}{%- endif -%}
+            {%- render 'om-disc-card', a: a, s: s, tag: sh, cls: '', reel: false -%}
+          {%- endfor -%}
+        </div>
+      </section>
+    {%- endif -%}
+    </div>
+    <div data-od-view="price" hidden>
+      {%- assign pkeys = '' -%}
+      {%- for a in blog.articles -%}
+        {%- unless a.tags contains scene_tag -%}{%- continue -%}{%- endunless -%}
+        {%- capture sum -%}{%- render 'om-disc-sum', a: a -%}{%- endcapture -%}
+        {%- assign k = sum | split: '|' | slice: 1 | first | plus: 1000000000 -%}
+        {%- assign pkeys = pkeys | append: k | append: '~' | append: forloop.index | append: ',' -%}
+      {%- endfor -%}
+      {%- assign pkeys = pkeys | split: ',' | sort -%}
+      <div class="od-scenes od-scenes--price" data-od-plist>
+        {%- for key in pkeys -%}
+          {%- assign want = key | split: '~' | last | plus: 0 -%}
+          {%- assign total = key | split: '~' | first | minus: 1000000000 -%}
+          {%- for a in blog.articles -%}
+            {%- if forloop.index != want -%}{%- continue -%}{%- endif -%}
+            {%- assign sh = a.title | split: '·' | first | strip -%}
+            {%- assign band = total | plus: 5000 | divided_by: 10000 | times: 100 -%}
+            {%- capture tag -%}{{ sh }} · {{ band }}档{%- endcapture -%}
+            {%- render 'om-disc-card', a: a, s: s, tag: tag, cls: '', reel: false -%}
+          {%- endfor -%}
+        {%- endfor -%}
+      </div>
+    </div>
+  {%- endif -%}
+
+  {%- assign has_guide = false -%}
+  {%- for a in blog.articles -%}{%- if a.tags contains guide_tag -%}{%- assign has_guide = true -%}{%- endif -%}{%- endfor -%}
+  {%- if has_guide -%}
+    <section class="od-guides">
+      <h2 class="od-h2">{{ s.label_guides | escape }}</h2>
+      <ul class="od-glist" role="list">
+        {%- for a in blog.articles -%}
+          {%- unless a.tags contains guide_tag -%}{%- continue -%}{%- endunless -%}
+          <li>
+            <a class="od-grow" href="{{ a.url }}">
+              {%- render 'om-disc-mosaic', a: a, w: 200 -%}
+              <span class="od-grow__tx">
+                <b>{{ a.title }}</b>
+                {%- if a.excerpt != blank -%}<span>{{ a.excerpt | strip_html | truncate: 40 }}</span>{%- endif -%}
+              </span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+            </a>
+          </li>
+        {%- endfor -%}
+      </ul>
+    </section>
+  {%- endif -%}
+  {%- endpaginate -%}
+  <div class="od-toast" data-od-toast role="status" aria-live="polite"></div>
+</div>
+
+{% schema %}
+{
+  "name": "发现 · 场景导购",
+  "settings": [
+    { "type": "color_scheme", "id": "color_scheme", "label": "配色方案", "default": "scheme-1" },
+    { "type": "text", "id": "kicker", "label": "小标题", "default": "大胖虎星舰 · 发现" },
+    { "type": "text", "id": "heading", "label": "标题", "default": "今晚放什么？" },
+    { "type": "text", "id": "subheading", "label": "副标题", "default": "按场景挑好了组合，一键配齐，点开看实拍" },
+    { "type": "header", "content": "内容分类" },
+    { "type": "text", "id": "scene_tag", "label": "场景文章的标签", "default": "场景" },
+    { "type": "text", "id": "guide_tag", "label": "攻略文章的标签", "default": "指南" },
+    { "type": "header", "content": "文字" },
+    { "type": "text", "id": "label_scenes", "label": "场景区名称", "default": "场景组合" },
+    { "type": "text", "id": "label_guides", "label": "攻略区标题", "default": "玩法与安全" },
+    { "type": "text", "id": "label_combo", "label": "组合说明", "info": "[n] 会替换成商品款数", "default": "[n] 款配齐" },
+    { "type": "text", "id": "label_quick", "label": "一键加购按钮", "default": "一键配齐" },
+    { "type": "text", "id": "label_added", "label": "加购成功", "default": "已加入购物车" },
+    { "type": "text", "id": "label_go", "label": "去结算", "default": "去结算" },
+    { "type": "header", "content": "整场预演" },
+    { "type": "checkbox", "id": "hero_reel", "label": "第一个场景卡片自动播放预演", "default": true },
+    { "type": "header", "content": "节日分组与价位" },
+    { "type": "text", "id": "label_sort", "label": "排序栏名称（读屏用）", "default": "排序" },
+    { "type": "text", "id": "label_sort_scene", "label": "排序：按节日", "default": "按节日" },
+    { "type": "text", "id": "label_sort_asc", "label": "排序：价格从低到高", "default": "低价优先" },
+    { "type": "text", "id": "label_sort_desc", "label": "排序：价格从高到低", "default": "高价优先" },
+    { "type": "text", "id": "label_tiers", "label": "分组副标题", "default": "按价位排好 · 左右滑动" },
+    { "type": "text", "id": "label_more_scenes", "label": "单个场景的分组名", "default": "更多场景" },
+    { "type": "text", "id": "label_tier1", "label": "低价档角标", "default": "入门" },
+    { "type": "text", "id": "label_tier2", "label": "中价档角标", "default": "进阶" },
+    { "type": "text", "id": "label_tier3", "label": "高价档角标", "default": "豪华" },
+    { "type": "number", "id": "tier_mid_from", "label": "中价档起点（分）", "info": "单位是分，100000 = 1000 元", "default": 100000 },
+    { "type": "number", "id": "tier_top_from", "label": "高价档起点（分）", "default": 200000 },
+    { "type": "text", "id": "label_open", "label": "第一段", "default": "开场" },
+    { "type": "text", "id": "label_mid", "label": "中间段", "default": "热场" },
+    { "type": "text", "id": "label_finale", "label": "最后一段", "default": "压轴" },
+    { "type": "text", "id": "label_solo", "label": "只有一段时", "default": "实拍" }
+  ]
+}
+{% endschema %}

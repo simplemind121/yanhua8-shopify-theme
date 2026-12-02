@@ -1,0 +1,14 @@
+{%- assign ps = a.metafields.custom.bundle.value -%}
+<span class="od-mosaic{% if ps.size < 3 %} od-mosaic--{{ ps.size }}{% endif %}" aria-hidden="true">
+  {%- if a.image -%}
+    {{ a.image | image_url: width: w | image_tag: loading: lazy, alt: '', class: 'od-mosaic__main' }}
+  {%- else -%}
+    {%- for p in ps limit: 3 -%}
+      {%- if p.featured_media -%}
+        {{ p.featured_media | image_url: width: w | image_tag: loading: lazy, alt: '', class: 'od-mosaic__img' }}
+      {%- endif -%}
+    {%- else -%}
+      <span class="od-mosaic__ph">✦</span>
+    {%- endfor -%}
+  {%- endif -%}
+</span>

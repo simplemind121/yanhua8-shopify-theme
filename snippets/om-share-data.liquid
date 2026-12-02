@@ -1,0 +1,113 @@
+{%- comment -%}
+  Page-level share data for assets/om-share.js. Rendered once in layout/theme.liquid.
+  Buttons can override any field with data-url / data-title / data-text / data-imgs / data-price.
+{%- endcomment -%}
+{%- liquid
+  assign s_type = request.page_type
+  assign s_title = page_title | default: shop.name
+  assign s_text = page_description | default: shop.description
+  assign s_price = nil
+  assign s_price_label = ''
+  assign s_imgs = ''
+
+  case request.page_type
+    when 'product'
+      assign s_type = 'product'
+      assign s_title = product.title
+      assign s_text = product.description | strip_html | strip_newlines | truncate: 50
+      assign s_price = product.selected_or_first_available_variant.price
+      capture s_imgs
+        for m in product.images limit: 3
+          echo m | image_url: width: 720
+          echo '|'
+        endfor
+      endcapture
+    when 'article'
+      assign s_type = 'bundle'
+      assign s_title = article.metafields.custom.xhs_title.value | default: article.title
+      assign s_text = article.excerpt | strip_html | strip_newlines
+      assign bundle = article.metafields.custom.bundle.value
+      if bundle
+        capture sum
+          render 'om-disc-sum', a: article
+        endcapture
+        assign s_price = sum | split: '|' | slice: 1 | first | plus: 0
+        assign s_price_label = settings.share_label_total | default: '一套配齐'
+        capture s_imgs
+          for p in bundle limit: 3
+            if p.featured_image
+              echo p.featured_image | image_url: width: 720
+              echo '|'
+            endif
+          endfor
+        endcapture
+      endif
+    when 'blog'
+      assign s_type = 'discover'
+      assign s_title = settings.share_blog_title | default: blog.title
+      assign s_text = settings.share_blog_text | default: s_text
+      capture s_imgs
+        for a in blog.articles limit: 3
+          assign b = a.metafields.custom.bundle.value
+          if b and b.first.featured_image
+            echo b.first.featured_image | image_url: width: 720
+            echo '|'
+          endif
+        endfor
+      endcapture
+    when 'collection'
+      assign s_type = 'collection'
+      capture s_imgs
+        for p in collection.products limit: 3
+          if p.featured_image
+            echo p.featured_image | image_url: width: 720
+            echo '|'
+          endif
+        endfor
+      endcapture
+    when 'index'
+      assign s_type = 'home'
+      assign s_title = settings.share_home_title | default: shop.name
+      assign s_text = settings.share_home_text | default: s_text
+      capture s_imgs
+        for p in collections.all.products limit: 3
+          if p.featured_image
+            echo p.featured_image | image_url: width: 720
+            echo '|'
+          endif
+        endfor
+      endcapture
+  endcase
+
+  if s_imgs == blank and page_image
+    capture s_imgs
+      echo page_image | image_url: width: 720
+    endcapture
+  endif
+  assign img_list = s_imgs | split: '|'
+-%}
+<script type="application/json" id="om-share-page">
+{
+  "root": {{ routes.root_url | json }},
+  "qr": {{ 'om-qr.js' | asset_url | json }},
+  "shop": {{ settings.share_poster_brand | default: shop.name | json }},
+  "kicker": {{ settings.share_poster_kicker | default: '节日烟花 · 一键配齐' | json }},
+  "tagline": {{ settings.share_poster_tagline | default: '扫码进店，挑好就能下单' | json }},
+  "page": {
+    "type": {{ s_type | json }},
+    "url": {{ canonical_url | default: request.origin | json }},
+    "title": {{ s_title | strip_html | strip | json }},
+    "text": {{ s_text | strip_html | strip | truncate: 60 | json }},
+    "imgs": {{ img_list | json }},
+    "price": {% if s_price != nil %}{{ s_price | json }}{% else %}null{% endif %},
+    "price_label": {{ s_price_label | json }}
+  },
+  "labels": {
+    "share": {{ settings.share_label | default: '分享' | json }},
+    "wx_tip": {{ settings.share_wx_tip | default: '点右上角「···」，选择「发送给朋友」或「分享到朋友圈」' | json }},
+    "save_tip": {{ settings.share_save_tip | default: '长按图片保存，发朋友圈或小红书' | json }},
+    "cart_title": {{ settings.share_cart_title | default: '帮我看看这份烟花清单' | json }},
+    "cart_added": {{ settings.share_cart_added | default: '已按好友的清单加好 [n] 件' | json }}
+  }
+}
+</script>

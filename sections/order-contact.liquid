@@ -1,0 +1,27 @@
+{{ 'order-menu.css' | asset_url | stylesheet_tag }}
+{%- assign s = section.settings -%}
+{%- if s.link != blank -%}
+  <a class="om-kf" href="{{ s.link }}" target="_blank" rel="noopener" aria-label="{{ s.label | default: '微信客服' | escape }}" {{ section.shopify_attributes }}>
+    <span class="om-kf__face">
+      {%- if s.image != blank -%}
+        {{ s.image | image_url: width: 160 | image_tag: widths: '80, 120, 160', sizes: '56px', alt: '', loading: 'lazy' }}
+      {%- else -%}
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h.01M12 10h.01M16 10h.01" stroke-linecap="round" stroke-width="2.6"/></svg>
+      {%- endif -%}
+    </span>
+    {%- if s.label != blank -%}<span class="om-kf__label" aria-hidden="true">{{ s.label | escape }}</span>{%- endif -%}
+  </a>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "微信客服按钮",
+  "settings": [
+    { "type": "url", "id": "link", "label": "客服链接", "info": "企业微信客服链接，例如 https://work.weixin.qq.com/kfid/..." },
+    { "type": "image_picker", "id": "image", "label": "按钮头像" },
+    { "type": "text", "id": "label", "label": "按钮文字", "default": "客服" }
+  ],
+  "enabled_on": { "groups": ["footer"] },
+  "presets": [{ "name": "微信客服按钮" }]
+}
+{% endschema %}

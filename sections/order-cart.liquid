@@ -1,0 +1,748 @@
+{{ 'order-menu.css' | asset_url | stylesheet_tag }}
+{%- render 'om-num-font' -%}
+{%- assign s = section.settings -%}
+<div class="om om-cartpage color-{{ s.color_scheme }}" data-om-cartpage data-section="{{ section.id }}" data-root="{{ routes.root_url }}" data-money="{{ shop.money_format | strip_html | escape }}" data-sub="{{ cart.items_subtotal_price }}" data-total="{{ cart.total_price }}" data-label-removed="{{ s.label_removed | escape }}" data-label-undo="{{ s.label_undo | escape }}" data-label-net="{{ s.label_net_error | escape }}">
+  <div class="om-cp">
+    <div class="om-cp__head">
+      <h1 class="om-cp__title">
+        {{ s.title | escape }}
+        {%- if cart.item_count > 0 -%}<span class="om-cp__count" data-cp-count>{{ cart.item_count }}</span>{%- endif -%}
+      </h1>
+      {%- if cart.item_count > 0 -%}
+        <button type="button" class="om-link" data-cp-clear>{{ s.label_clear | escape }}</button>
+      {%- endif -%}
+    </div>
+    <p class="om-cp__error" role="alert" data-cp-error data-fallback="{{ 'sections.cart.cart_error' | t | escape }}" hidden></p>
+
+    {%- if cart.item_count == 0 -%}
+      <div class="om-cp__empty">
+        <span class="om-cp__empty-icon">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+        </span>
+        <p class="om-cp__empty-title">{{ s.empty_title | escape }}</p>
+        {%- if s.empty_text != blank -%}<p class="om-cp__empty-text">{{ s.empty_text | escape }}</p>{%- endif -%}
+        <a class="om-btn" href="{{ routes.root_url }}" data-om-replace>{{ s.empty_button | escape }}</a>
+      </div>
+    {%- else -%}
+      <ul class="om-cp__lines" role="list">
+        {%- for item in cart.items -%}
+          <li class="om-cp__line" data-cp-line data-vid="{{ item.variant.id }}" data-unit="{{ item.final_price }}" data-qty="{{ item.quantity }}" data-title="{{ item.product.title | escape }}">
+            <a href="{{ item.url }}" data-cp-detail="{{ item.product.handle }}" data-cp-variant="{{ item.variant.id }}" class="om-cp__img"{% if item.image %} style="--om-mbg:url({{ item.image | image_url: width: 32 }})"{% endif %} tabindex="-1" aria-hidden="true">
+              {%- if item.image -%}
+                {{ item.image | image_url: width: 240 | image_tag: loading: 'lazy', widths: '120, 180, 240', sizes: '88px', alt: '' }}
+              {%- endif -%}
+            </a>
+            <div class="om-cp__info">
+              <a class="om-cp__name" href="{{ item.url }}" data-cp-detail="{{ item.product.handle }}" data-cp-variant="{{ item.variant.id }}">{{ item.product.title }}</a>
+              {%- unless item.product.has_only_default_variant -%}
+                <p class="om-cp__meta">{{ item.variant.title }}</p>
+              {%- endunless -%}
+              {%- for alloc in item.line_level_discount_allocations -%}
+                <p class="om-cp__disc">{{ alloc.discount_application.title }} −{{ alloc.amount | money }}</p>
+              {%- endfor -%}
+              <p class="om-cp__unit" data-cp-unit{% if item.quantity <= 1 %} hidden{% endif %}>{{ item.final_price | money }} × <span data-cp-uq>{{ item.quantity }}</span></p>
+              <div class="om-cp__row">
+                <span class="om-price" data-cp-lp>{{ item.final_line_price | money }}</span>
+                <div class="om-qty">
+                  <button type="button" data-cp-step="-1" aria-label="{{ 'products.product.quantity.decrease' | t: product: item.product.title | escape }}">−</button>
+                  <span class="om-cp__q" data-cp-q><b>{{ item.quantity }}</b></span>
+                  <button type="button" data-cp-step="1" aria-label="{{ 'products.product.quantity.increase' | t: product: item.product.title | escape }}">+</button>
+                </div>
+              </div>
+            </div>
+          </li>
+        {%- endfor -%}
+      </ul>
+
+      {%- if settings.show_cart_note -%}
+        <div class="om-cp__card">
+          <label for="OmCartNote" class="om-cp__label">{{ s.label_note | escape }}</label>
+          <textarea id="OmCartNote" name="note" form="OmCartForm" class="om-cp__note" placeholder="{{ s.note_placeholder | escape }}">{{ cart.note }}</textarea>
+        </div>
+      {%- endif -%}
+
+      <div class="om-cp__card">
+        <div class="om-cp__sumrow"><span>{{ s.label_subtotal | escape }}</span><span class="om-cp__num" data-cp-sub>{{ cart.items_subtotal_price | money }}</span></div>
+        {%- for discount in cart.cart_level_discount_applications -%}
+          <div class="om-cp__sumrow om-cp__sumrow--disc"><span>{{ discount.title }}</span><span class="om-cp__num">−{{ discount.total_allocated_amount | money }}</span></div>
+        {%- endfor -%}
+        <div class="om-cp__sumrow om-cp__sumrow--total"><span>{{ s.label_total | escape }}</span><span class="om-price" data-cp-total>{{ cart.total_price | money }}</span></div>
+        <p class="om-cp__fine">{{ s.fine_print | escape }}</p>
+      </div>
+    {%- endif -%}
+
+    {%- assign rec = s.rec_collection -%}
+    {%- if rec != blank and rec.products_count > 0 -%}
+      <div class="om-cp__rec">
+        <h2>{{ s.rec_heading | escape }}</h2>
+        <ul class="om-cp__rec-list" role="list">
+          {%- for product in rec.products limit: s.rec_limit -%}
+            {%- if product.available -%}
+              <li class="om-cp__rec-item">
+                <a class="om-cp__rec-img" href="{{ product.url }}" data-cp-detail="{{ product.handle }}"{% if product.featured_media %} style="--om-mbg:url({{ product.featured_media | image_url: width: 32 }})"{% endif %} tabindex="-1" aria-hidden="true">
+                  {%- if product.featured_media -%}
+                    {{ product.featured_media | image_url: width: 320 | image_tag: loading: 'lazy', widths: '160, 240, 320', sizes: '170px', alt: '' }}
+                  {%- endif -%}
+                </a>
+                <div class="om-cp__rec-body">
+                  <a class="om-cp__rec-name" href="{{ product.url }}" data-cp-detail="{{ product.handle }}">{{ product.title }}</a>
+                  <div class="om-cp__rec-foot">
+                    <span class="om-price">{{ product.price | money }}</span>
+                    {%- if product.has_only_default_variant -%}
+                      <button type="button" class="om-add" data-cp-add="{{ product.selected_or_first_available_variant.id }}" aria-label="{{ s.label_add | escape }}：{{ product.title | escape }}">
+                        {%- render 'om-icon', icon: 'plus' -%}
+                      </button>
+                    {%- else -%}
+                      <a class="om-add" href="{{ product.url }}" data-cp-detail="{{ product.handle }}" aria-label="{{ product.title | escape }}">{%- render 'om-icon', icon: 'plus' -%}</a>
+                    {%- endif -%}
+                  </div>
+                </div>
+              </li>
+            {%- endif -%}
+          {%- endfor -%}
+        </ul>
+      </div>
+    {%- endif -%}
+  </div>
+
+  {%- if cart.item_count > 0 -%}
+    <form id="OmCartForm" action="{{ routes.cart_url }}" method="post" class="om-cp__bar">
+      <div class="om-cp__bar-total">
+        <span class="om-cp__bar-label">{{ s.label_total | escape }}</span>
+        <span class="om-price" data-cp-total>{{ cart.total_price | money }}</span>
+      </div>
+      {%- assign om_sc = settings.share_cart_btn | default: '分享清单' -%}{%- render 'om-share-btn', kind: 'cart', cls: 'om-share-btn--cart om-share-btn--pill', label: om_sc -%}
+      <button type="submit" name="checkout" class="om-cp__checkout">{{ s.label_checkout | escape }}</button>
+    </form>
+  {%- endif -%}
+</div>
+<div class="om color-{{ s.color_scheme }}" style="display:contents">
+  <dialog class="om-dialog" data-cp-sheet aria-labelledby="cp-sheet-title"
+    data-money="{{ shop.money_format | strip_html | escape }}"
+    data-label-add="{{ s.label_add | escape }}"
+    data-label-sold="{{ 'products.product.sold_out' | t | escape }}"
+    data-label-close="{{ 'accessibility.close' | t | escape }}"
+    data-label-full="查看完整详情">
+    <div class="om-dialog__inner" data-cp-body></div>
+  </dialog>
+</div>
+
+<script>
+  (function () {
+    if (window.omCartPageBound) return;
+    window.omCartPageBound = true;
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function wrap() { return document.querySelector('[data-om-cartpage]'); }
+    function base() { var r = wrap(); return ((r && r.dataset.root) || '/').replace(/\/$/, ''); }
+    function money(c) {
+      var r = wrap();
+      var f = (r && r.dataset.money) || '', v = c / 100;
+      if (!f) return '¥' + v.toFixed(2);
+      return f.replace(/\{\{\s*(\w+)\s*\}\}/, function (m, k) {
+        if (k.indexOf('no_decimals') > -1) return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        if (k.indexOf('comma_separator') > -1) return v.toFixed(2).replace('.', ',');
+        return v.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      });
+    }
+    function post(path, body) {
+      return fetch(base() + path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(body)
+      }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw j; return j; }); });
+    }
+    function getCart() { return fetch(base() + '/cart.js', { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); }); }
+    function rerender() {
+      var r = wrap();
+      if (!r) return Promise.resolve();
+      return fetch(location.pathname + '?section_id=' + encodeURIComponent(r.dataset.section))
+        .then(function (x) { return x.text(); })
+        .then(function (html) {
+          var fresh = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-om-cartpage]');
+          if (fresh) { r.replaceWith(fresh); if (typeof prime === "function") prime(); } else location.reload();
+        });
+    }
+
+    /* ---------- tiny animation helpers ---------- */
+    function countTo(el, to) {
+      if (!el) return;
+      var from = el._v == null ? to : el._v;
+      el._v = to;
+      if (reduce || from === to || !window.requestAnimationFrame) { el.textContent = money(to); return; }
+      var t0 = 0;
+      function step(ts) {
+        if (!t0) t0 = ts;
+        var p = Math.min(1, (ts - t0) / 320), e = 1 - Math.pow(1 - p, 3);
+        if (el._v !== to) return;
+        el.textContent = money(Math.round(from + (to - from) * e));
+        if (p < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+    function roll(box, n, dir) {
+      if (!box) return;
+      var old = box.querySelector('b');
+      var nb = document.createElement('b');
+      nb.textContent = n;
+      if (reduce || !old || !nb.animate) { box.innerHTML = ''; box.appendChild(nb); return; }
+      box.appendChild(nb);
+      var d = dir > 0 ? 1 : -1;
+      old.style.position = 'absolute';
+      old.animate([{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(' + (-d * 100) + '%)', opacity: 0 }], { duration: 220, easing: 'cubic-bezier(.3,0,.2,1)' }).onfinish = function () { old.remove(); };
+      nb.animate([{ transform: 'translateY(' + (d * 100) + '%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    }
+    function bump(el, cls) {
+      if (!el || reduce) return;
+      el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+      setTimeout(function () { el.classList.remove(cls); }, 700);
+    }
+    function burst(btn) {
+      if (reduce || !document.body.animate) return;
+      var r = btn.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      var ring = document.createElement('span');
+      ring.className = 'om-ring'; ring.style.left = x + 'px'; ring.style.top = y + 'px';
+      document.body.appendChild(ring);
+      ring.animate([{ transform: 'scale(.4)', opacity: .9 }, { transform: 'scale(1.6)', opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = function () { ring.remove(); };
+      for (var i = 0; i < 8; i++) {
+        (function (i) {
+          var s = document.createElement('span');
+          s.className = 'om-spark'; s.style.left = x + 'px'; s.style.top = y + 'px';
+          document.body.appendChild(s);
+          var a = Math.PI * 2 * i / 8 + Math.random() * .4, d = 20 + Math.random() * 14;
+          s.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: 'translate(' + Math.cos(a) * d + 'px,' + Math.sin(a) * d + 'px) scale(.2)', opacity: 0 }], { duration: 420 + Math.random() * 160, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = function () { s.remove(); };
+        })(i);
+      }
+    }
+    function buzz() { if (navigator.vibrate) { try { navigator.vibrate(10); } catch (e) {} } }
+
+    /* ---------- optimistic totals ---------- */
+    var pending = {}, timer = 0, inflight = null, toastTimer = 0, lastRemoved = null;
+    function lines() { return Array.prototype.slice.call(document.querySelectorAll('[data-cp-line]')); }
+    function paintTotals(glow) {
+      var r = wrap();
+      if (!r) return;
+      var sub = 0, cnt = 0;
+      lines().forEach(function (li) {
+        if (li.dataset.removed) return;
+        var q = +li.dataset.qty;
+        sub += q * +li.dataset.unit; cnt += q;
+      });
+      var total = +r.dataset.total + (sub - +r.dataset.sub);
+      countTo(r.querySelector('[data-cp-sub]'), sub);
+      r.querySelectorAll('[data-cp-total]').forEach(function (el) { countTo(el, Math.max(0, total)); });
+      var c = r.querySelector('[data-cp-count]');
+      if (c) c.textContent = cnt;
+      document.querySelectorAll('[data-om-count]').forEach(function (el) {
+        el.textContent = cnt;
+        if (el.hasAttribute('data-om-hide-zero')) el.hidden = cnt === 0;
+        bump(el, 'is-bump');
+      });
+      if (glow) bump(r.querySelector('.om-cp__bar'), 'is-glow');
+    }
+    function paintLine(li, q, dir) {
+      li.dataset.qty = q;
+      roll(li.querySelector('[data-cp-q]'), q, dir);
+      countTo(li.querySelector('[data-cp-lp]'), q * +li.dataset.unit);
+      var u = li.querySelector('[data-cp-unit]');
+      if (u) { u.hidden = q <= 1; var uq = u.querySelector('[data-cp-uq]'); if (uq) uq.textContent = q; }
+    }
+    function queue(vid, q) {
+      pending[vid] = q;
+      clearTimeout(timer);
+      timer = setTimeout(flush, 250);
+    }
+    function flush() {
+      if (inflight) { timer = setTimeout(flush, 120); return inflight; }
+      var ups = pending; pending = {};
+      if (!Object.keys(ups).length) return Promise.resolve();
+      inflight = post('/cart/update.js', { updates: ups })
+        .then(reconcile)
+        .catch(function (e) {
+          return getCart().then(function (cart) {
+            reconcile(cart, true);
+            toast((e && e.description) || wrap().dataset.labelNet || '');
+          });
+        })
+        .then(function () { inflight = null; }, function () { inflight = null; });
+      return inflight;
+    }
+    function reconcile(cart, shakeDiff) {
+      var r = wrap();
+      if (!r) return;
+      if (!cart.item_count && !Object.keys(pending).length) { return rerender(); }
+      var byV = {};
+      cart.items.forEach(function (it) { byV[it.variant_id] = it; });
+      lines().forEach(function (li) {
+        var it = byV[li.dataset.vid];
+        if (li.dataset.removed) return;
+        if (pending[li.dataset.vid] != null) return;
+        if (!it) { collapse(li, true); return; }
+        li.dataset.unit = it.final_price;
+        if (+li.dataset.qty !== it.quantity) {
+          var dir = it.quantity - +li.dataset.qty;
+          paintLine(li, it.quantity, dir);
+          if (shakeDiff) bump(li, 'is-shake');
+        }
+        countTo(li.querySelector('[data-cp-lp]'), it.final_line_price);
+      });
+      r.dataset.sub = cart.items_subtotal_price;
+      r.dataset.total = cart.total_price;
+      paintTotals(false);
+    }
+
+    function prime() {
+      var r = wrap();
+      if (!r) return;
+      lines().forEach(function (li) { var el = li.querySelector('[data-cp-lp]'); if (el) el._v = +li.dataset.qty * +li.dataset.unit; });
+      var sb = r.querySelector('[data-cp-sub]'); if (sb) sb._v = +r.dataset.sub;
+      r.querySelectorAll('[data-cp-total]').forEach(function (el) { el._v = +r.dataset.total; });
+    }
+    prime();
+    /* ---------- remove + undo ---------- */
+    function collapse(li, silent) {
+      li.dataset.removed = '1';
+      var done = function () { li.hidden = true; li.style.cssText = ''; };
+      if (reduce || !li.animate) { done(); return; }
+      var h = li.offsetHeight;
+      li.style.overflow = 'hidden';
+      li.animate([
+        { transform: 'none', opacity: 1, height: h + 'px' },
+        { transform: 'translateX(-40%)', opacity: 0, height: h + 'px', offset: .55 },
+        { transform: 'translateX(-40%)', opacity: 0, height: '0px', marginTop: '-12px', paddingTop: '0px', paddingBottom: '0px', borderWidth: '0px' }
+      ], { duration: 380, easing: 'cubic-bezier(.4,0,.2,1)' }).onfinish = done;
+    }
+    function restore(li, q) {
+      delete li.dataset.removed;
+      li.hidden = false;
+      paintLine(li, q, 1);
+      if (!reduce && li.animate) li.animate([{ transform: 'translateX(-30%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    }
+    function toast(msg, undo) {
+      var r = wrap();
+      if (!r || !msg) return;
+      var t = document.querySelector('[data-cp-toast]');
+      if (!t) {
+        t = document.createElement('div');
+        t.className = 'om-cp__toast';
+        t.setAttribute('data-cp-toast', '');
+        t.setAttribute('role', 'status');
+        document.body.appendChild(t);
+      }
+      t.innerHTML = '';
+      var sp = document.createElement('span'); sp.textContent = msg; t.appendChild(sp);
+      if (undo) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.textContent = r.dataset.labelUndo || 'Undo';
+        b.addEventListener('click', function () { undo(); hide(); });
+        t.appendChild(b);
+      }
+      t.classList.add('is-on');
+      clearTimeout(toastTimer);
+      function hide() { t.classList.remove('is-on'); }
+      toastTimer = setTimeout(hide, undo ? 4000 : 2600);
+    }
+
+    /* ---------- events ---------- */
+    document.addEventListener('click', function (e) {
+      var st = e.target.closest('[data-cp-step]');
+      if (st) {
+        var li = st.closest('[data-cp-line]');
+        if (!li || li.dataset.removed) return;
+        var d = +st.getAttribute('data-cp-step');
+        var q = Math.max(0, +li.dataset.qty + d);
+        buzz();
+        bump(st, 'is-press');
+        if (d > 0) burst(st);
+        if (q === 0) {
+          var prev = +li.dataset.qty;
+          li.dataset.qty = 0;
+          collapse(li);
+          paintTotals(true);
+          queue(li.dataset.vid, 0);
+          var r = wrap();
+          toast((r.dataset.labelRemoved || '') + ' ' + li.dataset.title, function () {
+            restore(li, prev);
+            paintTotals(true);
+            queue(li.dataset.vid, prev);
+          });
+          return;
+        }
+        paintLine(li, q, d);
+        paintTotals(true);
+        queue(li.dataset.vid, q);
+        return;
+      }
+      var t = e.target.closest('[data-cp-clear],[data-cp-add]');
+      if (!t) return;
+      var w = wrap();
+      if (t.hasAttribute('data-cp-clear')) {
+        if (w) w.classList.add('is-busy');
+        flushThen(function () { return post('/cart/clear.js', {}); }).then(rerender);
+        return;
+      }
+      buzz();
+      bump(t, 'is-press');
+      fly(t);
+      var vid = t.getAttribute('data-cp-add');
+      flushThen(function () { return post('/cart/add.js', { items: [{ id: Number(vid), quantity: 1 }] }); })
+        .then(rerender)
+        .then(function () {
+          var li = document.querySelector('[data-cp-line][data-vid="' + vid + '"]');
+          if (li && !reduce && li.animate) li.animate([{ transform: 'translateY(-12px) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
+          var tb = document.querySelector('.om-cp__bar');
+          bump(tb, 'is-glow');
+        })
+        .catch(function (err) { toast((err && err.description) || (w && w.dataset.labelNet)); });
+    });
+    function flushThen(fn) {
+      clearTimeout(timer);
+      function drain() { return Promise.resolve(flush()).then(function () { if (inflight || Object.keys(pending).length) { clearTimeout(timer); return drain(); } }); }
+      return drain().then(fn);
+    }
+    function fly(btn) {
+      var bar = document.querySelector('.om-cp__bar .om-price') || document.querySelector('.om-cp__bar');
+      var card = btn.closest('.om-cp__rec-item');
+      var img = card && card.querySelector('img');
+      if (reduce || !bar || !document.body.animate) return;
+      var a = btn.getBoundingClientRect(), b = bar.getBoundingClientRect();
+      var dot = document.createElement('div');
+      dot.className = 'om-fly';
+      if (img) dot.innerHTML = '<img src="' + (img.currentSrc || img.src).replace(/"/g, '') + '" alt="">';
+      dot.style.left = (a.left + a.width / 2 - 22) + 'px';
+      dot.style.top = (a.top + a.height / 2 - 22) + 'px';
+      document.body.appendChild(dot);
+      var dx = b.left + 30 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+      dot.animate([
+        { transform: 'translate(0,0) scale(1)' },
+        { transform: 'translate(' + dx * .35 + 'px,' + (dy * .2 - 80) + 'px) scale(.95)', offset: .4 },
+        { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.3)', opacity: .6 }
+      ], { duration: 520, easing: 'cubic-bezier(.3,0,.5,1)' }).onfinish = function () { dot.remove(); };
+    }
+    document.addEventListener('submit', function (e) {
+      var form = e.target;
+      if (form.id !== 'OmCartForm') return;
+      if (!inflight && !Object.keys(pending).length) return;
+      e.preventDefault();
+      var btn = form.querySelector('.om-cp__checkout');
+      if (btn) btn.classList.add('is-loading');
+      flushThen(function () {}).then(function () {
+        var h = document.createElement('input');
+        h.type = 'hidden'; h.name = 'checkout'; h.value = '1';
+        form.appendChild(h);
+        form.submit();
+      });
+    });
+  })();
+</script>
+
+<script>
+  (function () {
+    if (window.omCartSheetBound) return;
+    window.omCartSheetBound = true;
+    var X = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+    var noHist = true;
+    var S = null, pushed = false, popping = false;
+    function dl() { return document.querySelector('[data-cp-sheet]'); }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function sized(u, w) { return u ? u + (u.indexOf('?') > -1 ? '&' : '?') + 'width=' + w : ''; }
+    function base() { var r = document.querySelector('[data-om-cartpage]'); return ((r && r.dataset.root) || '/').replace(/\/$/, ''); }
+    function money(c) {
+      var f = (dl().dataset.money || '¥AMT'), v = c / 100;
+      if (f === '¥AMT') return '¥' + v.toFixed(2);
+      return f.replace(/\{\{\s*(\w+)\s*\}\}/, function (m, k) {
+        if (k.indexOf('no_decimals') > -1) return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        if (k.indexOf('comma_separator') > -1) return v.toFixed(2).replace('.', ',');
+        return v.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      });
+    }
+    function match() {
+      return S.p.variants.filter(function (v) { return v.options.every(function (o, i) { return o === S.sel[i]; }); })[0];
+    }
+    function draw() {
+      var d = dl().dataset, p = S.p, v = match(), ok = v && v.available;
+      var imgs = (p.images || []).slice(0, 8);
+      if (v && v.featured_image && v.featured_image.src) {
+        var fs = v.featured_image.src;
+        imgs = [fs].concat(imgs.filter(function (u) { return u.split('?')[0] !== fs.split('?')[0]; }));
+      }
+      var h = '<div class="om-gallery-wrap"><div class="om-gallery">' + imgs.map(function (u, k) {
+        return '<div class="om-slide"><span class="om-slide__bg" style="background-image:url(&quot;' + esc(sized(u, 120)) + '&quot;)"></span><img src="' + esc(sized(u, 1000)) + '" alt="" loading="' + (k ? 'lazy' : 'eager') + '"></div>';
+      }).join('') + '</div><button type="button" class="om-x" data-cp-close aria-label="' + esc(d.labelClose) + '">' + X + '</button></div>';
+      h += '<h2 class="om-detail__title" id="cp-sheet-title">' + esc(p.title) + '</h2>';
+      if (S.multi) {
+        p.options.forEach(function (o, i) {
+          var name = o.name || o, vals = o.values || [];
+          h += '<fieldset class="om-opt"><legend>' + esc(name) + '</legend><div class="om-opt__vals">';
+          vals.forEach(function (val) {
+            h += '<button type="button" class="om-chip" data-cp-chip data-i="' + i + '" data-val="' + esc(val) + '" aria-pressed="' + (S.sel[i] === val) + '">' + esc(val) + '</button>';
+          });
+          h += '</div></fieldset>';
+        });
+      }
+      if (p.description) h += '<div class="om-desc">' + String(p.description).replace(/<script[\s\S]*?<\/script>/gi, '').replace(/ on\w+="[^"]*"/gi, '') + '</div>';
+      h += '<div class="om-actions"><div class="om-sheet__foot"><span class="om-price">' + money((v ? v.price : p.price) * S.qty) + '</span>' +
+        '<div class="om-qty"><button type="button" data-cp-step="-1" aria-label="-">−</button><span aria-live="polite">' + S.qty + '</span><button type="button" data-cp-step="1" aria-label="+">+</button></div></div>' +
+        '<button type="button" class="om-btn" data-cp-sheet-add' + (ok ? '' : ' disabled') + '>' + esc(ok ? d.labelAdd : d.labelSold) + '</button></div>';
+      dl().querySelector('[data-cp-body]').innerHTML = h;
+    }
+    function open(handle, vid, href) {
+      var m = dl();
+      if (!m || !m.showModal) { location.href = href; return; }
+      m.querySelector('[data-cp-body]').innerHTML = '<div class="om-skel om-skel--img"></div><div class="om-skel" style="width:70%;height:22px"></div><div class="om-skel"></div>';
+      if (!m.open) m.showModal();
+      if (!noHist && !pushed) { pushed = true; try { history.pushState({ cpSheet: 1 }, ''); } catch (e) {} }
+      fetch(base() + '/products/' + encodeURIComponent(handle) + '.js', { headers: { Accept: 'application/json' } })
+        .then(function (r) { if (!r.ok) throw r; return r.json(); })
+        .then(function (p) {
+          var first = p.variants.filter(function (v) { return String(v.id) === String(vid); })[0] ||
+            p.variants.filter(function (v) { return v.available; })[0] || p.variants[0];
+          S = { p: p, sel: first.options.slice(), qty: 1, multi: p.variants.length > 1 };
+          draw();
+        })
+        .catch(function () { location.href = href; });
+    }
+    function close() { var m = dl(); if (m && m.open) m.close(); }
+    var mobile = window.matchMedia ? window.matchMedia('(max-width: 749px)') : { matches: false };
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function sheetDrag(dl) {
+      if (!dl) return;
+      if (!dl.querySelector(':scope > .om-grab')) dl.insertAdjacentHTML('afterbegin', '<div class="om-grab" aria-hidden="true"></div>');
+      var sx = 0, sy = 0, dd = 0, lp = 0, lt = 0, vel = 0, mode = 'off', ax = 'y', canY = false, canX = false;
+      function tf(v) { return (ax === 'y' ? 'translateY(' : 'translateX(') + v + ')'; }
+      function reset() {
+        dl.style.transform = '';
+        dl.style.removeProperty('--om-drag');
+        dl.classList.remove('is-dragging');
+      }
+      dl.addEventListener('touchstart', function (e) {
+        mode = 'off';
+        if (!mobile.matches || e.touches.length !== 1) return;
+        var list = e.target.closest('.om-lines');
+        canY = dl.scrollTop <= 0 && !(list && list.scrollTop > 0);
+        canX = !e.target.closest('.om-gallery, .om-opt__vals, input, textarea, select');
+        if (!canY && !canX) return;
+        var t = e.touches[0];
+        sx = t.clientX; sy = t.clientY; lt = e.timeStamp; dd = 0; vel = 0;
+        mode = 'wait';
+      }, { passive: true });
+      dl.addEventListener('touchmove', function (e) {
+        if (mode === 'off') return;
+        var t = e.touches[0];
+        var mx = t.clientX - sx;
+        var my = t.clientY - sy;
+        if (mode === 'wait') {
+          if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+          if (canY && my > 0 && Math.abs(my) > Math.abs(mx) * 1.2) {
+            ax = 'y';
+          } else if (canX && mx > 0 && Math.abs(mx) > Math.abs(my) * 1.2) {
+            ax = 'x';
+          } else {
+            mode = 'off';
+            return;
+          }
+          mode = 'drag';
+          lp = ax === 'y' ? sy : sx;
+          dl.classList.add('is-dragging');
+        }
+        e.preventDefault();
+        var pos = ax === 'y' ? t.clientY : t.clientX;
+        dd = Math.max(0, ax === 'y' ? my : mx);
+        var dt = Math.max(1, e.timeStamp - lt);
+        vel = (pos - lp) / dt;
+        lp = pos; lt = e.timeStamp;
+        dl.style.transform = tf(dd + 'px');
+        var size = (ax === 'y' ? dl.offsetHeight : dl.offsetWidth) || 1;
+        dl.style.setProperty('--om-drag', String(Math.min(1, dd / size)));
+      }, { passive: false });
+      function end() {
+        if (mode !== 'drag') { mode = 'off'; return; }
+        mode = 'off';
+        var from = tf(dd + 'px');
+        var far = ax === 'y' ? dd > 120 : dd > (dl.offsetWidth || 375) * 0.3;
+        if (far || (vel > 0.5 && dd > 24)) {
+          if (reduce || !dl.animate) { reset(); dl.close(); return; }
+          var a = dl.animate([{ transform: from }, { transform: tf('100%') }], { duration: 220, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
+          a.onfinish = function () { dl.close(); a.cancel(); reset(); };
+        } else {
+          reset();
+          if (!reduce && dl.animate) dl.animate([{ transform: from }, { transform: tf('0') }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
+        }
+      }
+      dl.addEventListener('touchend', end);
+      dl.addEventListener('touchcancel', end);
+    }
+    sheetDrag(dl());
+    document.addEventListener('close', function (e) {
+      if (e.target !== dl()) return;
+      if (pushed) { pushed = false; if (popping) popping = false; else { try { history.back(); } catch (x) {} } }
+    }, true);
+    window.addEventListener('popstate', function () { if (pushed && dl() && dl().open) { popping = true; dl().close(); } });
+    document.addEventListener('click', function (e) {
+      var m = dl();
+      if (m && e.target === m) { close(); return; }
+      var a = e.target.closest('[data-cp-detail]');
+      if (a && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+        e.preventDefault();
+        open(a.getAttribute('data-cp-detail'), a.getAttribute('data-cp-variant'), a.href);
+        return;
+      }
+      if (!m || !m.contains(e.target) || !S) return;
+      var t = e.target.closest('[data-cp-close],[data-cp-chip],[data-cp-step],[data-cp-sheet-add]');
+      if (!t) return;
+      if (t.hasAttribute('data-cp-close')) { close(); return; }
+      if (t.hasAttribute('data-cp-chip')) { S.sel[Number(t.dataset.i)] = t.dataset.val; draw(); return; }
+      if (t.hasAttribute('data-cp-step')) { S.qty = Math.max(1, S.qty + Number(t.dataset.cpStep)); draw(); return; }
+      var v = match();
+      if (!v || !v.available) return;
+      t.disabled = true;
+      fetch(base() + '/cart/add.js', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ items: [{ id: v.id, quantity: S.qty }] })
+      }).then(function (r) { if (!r.ok) throw r; close(); location.replace(location.href); })
+        .catch(function () { t.disabled = false; });
+    });
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "点单式购物车",
+  "tag": "section",
+  "class": "section-order-cart",
+  "settings": [
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "配色方案",
+      "default": "scheme-1"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "页面标题",
+      "default": "购物车"
+    },
+    {
+      "type": "text",
+      "id": "label_clear",
+      "label": "清空按钮",
+      "default": "清空"
+    },
+    {
+      "type": "header",
+      "content": "空购物车"
+    },
+    {
+      "type": "text",
+      "id": "empty_title",
+      "label": "标题",
+      "default": "购物车还是空的"
+    },
+    {
+      "type": "text",
+      "id": "empty_text",
+      "label": "说明",
+      "default": "去挑几样喜欢的烟花吧"
+    },
+    {
+      "type": "text",
+      "id": "empty_button",
+      "label": "按钮",
+      "default": "去点单"
+    },
+    {
+      "type": "header",
+      "content": "金额与结算"
+    },
+    {
+      "type": "text",
+      "id": "label_subtotal",
+      "label": "小计",
+      "default": "商品小计"
+    },
+    {
+      "type": "text",
+      "id": "label_total",
+      "label": "合计",
+      "default": "合计"
+    },
+    {
+      "type": "text",
+      "id": "label_checkout",
+      "label": "结算按钮",
+      "default": "去结算"
+    },
+    {
+      "type": "text",
+      "id": "fine_print",
+      "label": "合计下方说明",
+      "default": "运费和优惠在结账时计算"
+    },
+    {
+      "type": "text",
+      "id": "label_note",
+      "label": "备注标题",
+      "default": "订单备注"
+    },
+    {
+      "type": "text",
+      "id": "note_placeholder",
+      "label": "备注提示文字",
+      "default": "有特殊要求可以写在这里"
+    },
+    {
+      "type": "header",
+      "content": "顺手加购推荐"
+    },
+    {
+      "type": "collection",
+      "id": "rec_collection",
+      "label": "推荐分类",
+      "info": "留空则不显示推荐"
+    },
+    {
+      "type": "text",
+      "id": "rec_heading",
+      "label": "推荐标题",
+      "default": "顺手加点小烟花"
+    },
+    {
+      "type": "range",
+      "id": "rec_limit",
+      "label": "推荐商品数",
+      "min": 4,
+      "max": 16,
+      "step": 1,
+      "default": 10
+    },
+    {
+      "type": "text",
+      "id": "label_add",
+      "label": "加入购物车（读屏用）",
+      "default": "加入购物车"
+    },
+    {
+      "type": "header",
+      "content": "增减提示"
+    },
+    {
+      "type": "text",
+      "id": "label_removed",
+      "label": "移除提示",
+      "default": "已移除"
+    },
+    {
+      "type": "text",
+      "id": "label_undo",
+      "label": "撤销按钮",
+      "default": "撤销"
+    },
+    {
+      "type": "text",
+      "id": "label_net_error",
+      "label": "同步失败提示",
+      "default": "网络不稳，已恢复"
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,42 @@
+{%- comment -%} One scene card. a: article, s: section settings, tag: corner label, cls: extra class, reel: true to play the preview {%- endcomment -%}
+{%- capture sum -%}{%- render 'om-disc-sum', a: a -%}{%- endcapture -%}
+{%- liquid
+  assign parts = sum | split: '|'
+  assign pieces = parts[0] | plus: 0
+  assign total = parts[1] | plus: 0
+  assign kinds = parts[2] | plus: 0
+  assign rest = a.title | split: '·' | last | strip
+-%}
+<article class="od-card {{ cls }}" id="od-{{ a.handle }}">
+  <a class="od-card__link" href="{{ a.url }}" aria-label="{{ a.title | escape }}">
+    {%- render 'om-disc-mosaic', a: a, w: 600 -%}
+    <span class="od-card__shade"></span>
+    {%- if reel -%}{%- render 'om-disc-reel', a: a, mode: 'card', label_open: s.label_open, label_mid: s.label_mid, label_finale: s.label_finale, label_solo: s.label_solo -%}{%- endif -%}
+    {%- if tag != blank -%}<span class="od-card__tag">{{ tag }}</span>{%- endif -%}
+  </a>
+  {%- liquid
+    assign sh_title = a.metafields.custom.xhs_title.value | default: a.title
+    assign sh_label = settings.share_label_total | default: '一套配齐'
+    capture sh_imgs
+      for p in a.metafields.custom.bundle.value limit: 3
+        if p.featured_image
+          echo p.featured_image | image_url: width: 720
+          echo '|'
+        endif
+      endfor
+    endcapture
+  -%}
+  {%- render 'om-share-btn', cls: 'om-share-btn--card', url: a.url, title: sh_title, text: a.excerpt, imgs: sh_imgs, price: total, price_label: sh_label, type: 'bundle' -%}
+  <div class="od-card__body">
+    <h3 class="od-card__title"><a href="{{ a.url }}">{{ rest }}</a></h3>
+    {%- if a.excerpt != blank -%}<p class="od-card__sum">{{ a.excerpt | strip_html | truncate: 60 }}</p>{%- endif -%}
+    {%- if kinds > 0 -%}
+      <div class="od-card__foot">
+        <p class="od-card__meta"><span>{{ s.label_combo | replace: '[n]', kinds }}</span><b class="om-price">{{ total | money }}</b></p>
+        <button type="button" class="od-quick" data-od-quick='{%- render 'om-disc-items', a: a -%}' data-n="{{ pieces }}">
+          <span class="od-quick__tx">{{ s.label_quick | escape }}</span>
+        </button>
+      </div>
+    {%- endif -%}
+  </div>
+</article>

@@ -1,0 +1,76 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "menu": {
+      "type": "order-menu",
+      "settings": {
+        "color_scheme": "scheme-1",
+        "price_color": "#F0CF8A",
+        "store_name": "",
+        "store_note": "",
+        "show_search": true,
+        "search_placeholder": "搜索烟花",
+        "banner_collection": "大烟花",
+        "banner_kicker": "年货必备",
+        "banner_heading": "大烟花 · 过年就要放得响",
+        "collections": [
+          "2025新款到店",
+          "大烟花",
+          "飞天类",
+          "飞天大喷花",
+          "加特林-1",
+          "地喷类烟花",
+          "地面旋转类大",
+          "地面旋转类小",
+          "手持吐珠类",
+          "手持喷花类",
+          "摔炮",
+          "常规类",
+          "草",
+          "礼包"
+        ],
+        "products_limit": 30,
+        "strip_prefix": true,
+        "card_groups": 1,
+        "nav_map": "2025新款到店=新款=精选\n大烟花=大烟花=升空\n飞天类=飞天=升空\n飞天大喷花=飞天喷花=升空\n加特林=加特林=升空\n地喷类烟花=地喷=地面\n地面旋转类(大)=旋转·大=地面\n地面旋转类(小)=旋转·小=地面\n手持吐珠类=吐珠=手持\n手持喷花类=手持喷花=手持\n摔炮=摔炮=手持\n常规类=常规=经典\n草=草=经典\n礼包=礼包=经典\n地面旋转类大=旋转·大=地面\n地面旋转类小=旋转·小=地面\n加特林-1=加特林=升空",
+        "hero_product": "fwdesk-42",
+        "hero_kicker": "镇店之宝 · 实拍",
+        "hero_cta": "看燃放",
+        "hero_start": 0,
+        "hero_len": 12,
+        "card_previews": false
+      },
+      "blocks": {
+        "notice-1": {
+          "type": "notice",
+          "settings": {
+            "text": "请遵守当地燃放规定，安全燃放",
+            "link": ""
+          }
+        },
+        "notice-2": {
+          "type": "notice",
+          "settings": {
+            "text": "新品陆续到店，欢迎选购",
+            "link": ""
+          }
+        }
+      },
+      "block_order": [
+        "notice-1",
+        "notice-2"
+      ]
+    }
+  },
+  "order": [
+    "menu"
+  ]
+}

@@ -1,0 +1,156 @@
+
+				{% assign banner_width = section.settings.banner_width | default: 1920 %}
+				{% assign container_width = section.settings.container_width | default: 1200 %}
+				<div id="qo-wrapper">
+				    <div class="qo-loading"><div class="qo-spinner"></div></div>
+					<script>
+						window.currencyFormats = {{ shop.currency | json }};
+						window.money_format = {{ shop.money_format | json }};
+						window.money_with_currency_format = {{ shop.money_with_currency_format | json }};
+						const wrapper = document.getElementById("qo-wrapper");
+						const QO_GET_SETTINGS = ((window.BSS_BCP_V2 && window.BSS_BCP_V2.proxyPrefix) || '/apps/customer-portal') + '/api/qo-universal-page/get-settings';
+						const QO_GET_UNIVERSAL_PAGE = ((window.BSS_BCP_V2 && window.BSS_BCP_V2.proxyPrefix) || '/apps/customer-portal') + '/api/qo-universal-page/get-universal-page';
+
+						async function fetchQoSettings(body) {
+							const res = await fetch(QO_GET_SETTINGS, {
+								method: "POST",
+								headers: {
+									"Content-Type": "application/json"
+								},
+								body: JSON.stringify(body)
+							});
+							if (!res.ok) {
+								throw new Error("HTTP error! Status: " + res.status);
+							}
+							return res.json();
+						}
+
+						async function fetchNoPageMessage() {
+							try {
+								const res = await fetch(QO_GET_UNIVERSAL_PAGE + "?domain=" + encodeURIComponent(window.Shopify.shop));
+								if (!res.ok) {
+									throw new Error("HTTP error! Status: " + res.status);
+								}
+								const data = await res.json();
+								const noPage = data && data.page && data.page.page_description && data.page.page_description.noPage;
+								return (noPage && noPage.content) || "No Page Found";
+							} catch (e) {
+								return "No Page Found";
+							}
+						}
+
+						async function showNoPage() {
+							const message = document.createElement("div");
+							message.className = "qo-page-list-empty";
+							message.textContent = await fetchNoPageMessage();
+							wrapper.innerHTML = "";
+							wrapper.appendChild(message);
+						}
+
+						document.addEventListener("DOMContentLoaded", async () => {
+							try {
+								const qoSettings = await fetchQoSettings({
+									domain: window.Shopify.shop,
+								});
+
+								if (!qoSettings.settings.is_display_universal_page) {
+
+									const GET_QO_FORM_BY_CUSTOMER = ((window.BSS_BCP_V2 && window.BSS_BCP_V2.proxyPrefix) || '/apps/customer-portal') + '/api/qo-form/get-by-customer';
+									async function fetchFormDataByCustomer(body) {
+										const res = await fetch(GET_QO_FORM_BY_CUSTOMER, {
+											method: "POST",
+											headers: {
+												"Content-Type": "application/json"
+											},
+											body: JSON.stringify(body)
+										});
+										if (!res.ok) {
+											throw new Error("HTTP error! Status: " + res.status);
+										}
+										return res.json();
+									}
+
+									const data = await fetchFormDataByCustomer({
+										domain: window.Shopify.shop,
+										customer: window.BSS_BCP_V2.customer,
+										type: window.BSS_BCP_V2.customer && window.BSS_BCP_V2.customer.b2b ? "b2b" : "dtc"
+									});
+
+									if (data?.id && wrapper) {
+										wrapper.innerHTML = `<bss-qo banner-width="{{ banner_width }}px" container-width="{{ container_width }}px" form-id="${data.id}"></bss-qo>`;
+									} else {
+										await showNoPage();
+									}
+								} else {
+									wrapper.innerHTML = `<bss-qo-universal-page></bss-qo-universal-page>`;
+								}
+							} catch (e) {
+								console.error("Fetch QO settings failed:", e);
+								await showNoPage();
+							}
+						});
+					</script>
+				</div>
+
+				<style>
+					.qo-loading {
+						min-height: 320px;
+						box-sizing: border-box;
+						display: flex;
+						flex-direction: column;
+						align-items: center;
+						justify-content: center;
+						padding: 40px 0;
+						font-size: 16px;
+						color: #444;
+					}
+					.qo-spinner {
+						border: 4px solid #f3f3f3;
+						border-top: 4px solid black;
+						border-radius: 50%;
+						width: 36px;
+						height: 36px;
+						animation: qo-spin 1s linear infinite;
+						margin-bottom: 12px;
+					}
+					@keyframes qo-spin {
+						0% { transform: rotate(0deg); }
+						100% { transform: rotate(360deg); }
+					}
+					.qo-page-list-empty {
+						min-height: 320px;
+						box-sizing: border-box;
+						display: flex;
+						align-items: center;
+						justify-content: center;
+						padding: 40px 16px;
+						text-align: center;
+						font-size: 18px;
+						color: #6C757D;
+					}
+				</style>
+				{% schema %}
+					{
+						"name": "BSS Quick Order",
+						"settings": [
+							{
+								"type": "range",
+								"id": "banner_width",
+								"label": "Banner width (px)",
+								"min": 1100,
+								"max": 1920,
+								"step": 20,
+								"default": 1200
+							},
+							{
+								"type": "range",
+								"id": "container_width",
+								"label": "Container width (px)",
+								"min": 1100,
+								"max": 1920,
+								"step": 20,
+								"default": 1200
+							}
+						]
+					}
+				{% endschema %}

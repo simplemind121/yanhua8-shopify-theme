@@ -1,0 +1,64 @@
+{%- comment -%} Top-of-page hero: one muted looping video. Rendered by sections/order-menu.liquid {%- endcomment -%}
+{%- liquid
+  assign h720 = ''
+  assign h480 = ''
+  assign hhls = ''
+  assign hany = ''
+  if hm
+    for src in hm.sources
+      if src.mime_type contains 'mpegurl' or src.mime_type contains 'mpegURL'
+        assign hhls = src.url
+      elsif src.height == 720
+        assign h720 = src.url
+      elsif src.height == 480
+        assign h480 = src.url
+      elsif hany == blank
+        assign hany = src.url
+      endif
+    endfor
+    if h720 == blank
+      assign h720 = hany
+    endif
+  endif
+  assign hclip = ''
+  assign hposter = hp.featured_media.preview_image | default: hm.preview_image
+  if s.hero_clip != blank
+    for src in s.hero_clip.sources
+      if src.mime_type contains 'mp4'
+        if src.height == 480
+          assign hclip = src.url
+        elsif hclip == blank
+          assign hclip = src.url
+        endif
+      endif
+    endfor
+    assign hposter = s.hero_clip.preview_image | default: hposter
+  endif
+  if h480 == blank
+    assign h480 = hclip
+  endif
+  assign htitle = s.hero_title | default: hp.title
+-%}
+<a class="om-hero" href="{{ hp.url }}" data-om-hero data-om-v="{{ hp.handle }}"
+  data-v-title="{{ hp.title | escape }}" data-v-price="{{ hp.price | money | strip_html | escape }}" data-v-url="{{ hp.url }}"
+  data-v-hls="{{ hhls }}" data-v-mp4="{{ h720 | default: hclip }}" data-v-sd="{{ h480 }}" data-v-clip="{{ hclip }}"
+  data-v-poster="{{ hposter | image_url: width: 720 }}"
+  data-hero-start="{{ s.hero_start }}" data-hero-len="{{ s.hero_len }}"
+  {%- if hp.has_only_default_variant and hp.available %} data-v-add="{{ hp.selected_or_first_available_variant.id }}" data-v-add-price="{{ hp.selected_or_first_available_variant.price }}"{% endif %}
+  aria-label="{{ htitle | escape }}">
+  <span class="om-hero__media" data-hero-media>
+    {%- if hposter -%}
+      {{ hposter | image_url: width: 900 | image_tag: widths: '480, 720, 900', sizes: '100vw', alt: '', loading: 'eager', fetchpriority: 'high', class: 'om-hero__poster' }}
+    {%- endif -%}
+  </span>
+  <span class="om-hero__shade" aria-hidden="true"></span>
+  {%- if s.hero_kicker != blank -%}<span class="om-hero__tag"><i aria-hidden="true"></i>{{ s.hero_kicker | escape }}</span>{%- endif -%}
+  <span class="om-hero__play" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+  <span class="om-hero__text">
+    <span class="om-hero__copy">
+      <span class="om-hero__title">{{ htitle | escape }}</span>
+      <span class="om-hero__price om-price">{{ hp.price | money }}</span>
+    </span>
+    {%- if s.hero_cta != blank -%}<span class="om-hero__cta">{{ s.hero_cta | escape }}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>{%- endif -%}
+  </span>
+</a>

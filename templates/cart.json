@@ -1,0 +1,37 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "cart": {
+      "type": "order-cart",
+      "settings": {
+        "color_scheme": "scheme-1",
+        "title": "购物车",
+        "label_clear": "清空",
+        "empty_title": "购物车还是空的",
+        "empty_text": "去挑几样喜欢的烟花吧",
+        "empty_button": "去点单",
+        "label_subtotal": "商品小计",
+        "label_total": "合计",
+        "label_checkout": "去结算",
+        "note_placeholder": "有特殊要求可以写在这里",
+        "rec_collection": "草",
+        "rec_heading": "顺手加点小烟花",
+        "rec_limit": 10,
+        "label_add": "加入购物车",
+        "fine_print": "运费和优惠在结账时计算",
+        "label_note": "订单备注"
+      }
+    }
+  },
+  "order": [
+    "cart"
+  ]
+}

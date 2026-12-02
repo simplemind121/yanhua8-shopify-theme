@@ -1,0 +1,89 @@
+{%- comment -%}
+  Whole-show preview for a scene: each product's highlight, cheapest first (opener) to priciest (finale).
+  No clipping or re-encoding: the player seeks into the original video.
+  Start = product metafield custom.highlight_start (seconds) if set, else 25% into the video.
+  Length = custom.highlight_len, else 5s. Products without video show their photo for 2s.
+  mode: 'card' (muted autoplay inside a list card) or 'full' (article cover, with controls).
+{%- endcomment -%}
+{%- liquid
+  assign ps = a.metafields.custom.bundle.value | sort: 'price'
+  assign total = 0
+  assign live = 0
+  for p in ps
+    if p.available
+      assign live = live | plus: 1
+    endif
+  endfor
+-%}
+{%- if live > 0 -%}
+<div class="od-reel od-reel--{{ mode }}" data-od-reel data-mode="{{ mode }}" data-label-play="{{ label_play | escape }}" data-label-again="{{ label_again | escape }}">
+  <ul class="od-reel__segs" hidden>
+    {%- assign k = 0 -%}
+    {%- for p in ps -%}
+      {%- unless p.available -%}{%- continue -%}{%- endunless -%}
+      {%- liquid
+        assign k = k | plus: 1
+        if live == 1
+          assign role = label_solo
+        elsif k == 1
+          assign role = label_open
+        elsif k == live
+          assign role = label_finale
+        else
+          assign role = label_mid
+        endif
+        assign vm = p.media | where: 'media_type', 'video' | first
+      -%}
+      {%- if vm -%}
+        {%- liquid
+          assign dur = vm.duration | divided_by: 1000
+          assign ln = p.metafields.custom.highlight_len.value | default: 5
+          assign st = p.metafields.custom.highlight_start.value
+          if st == blank
+            assign st = dur | times: 0.25 | floor
+          endif
+          assign room = dur | minus: ln
+          if st > room
+            assign st = room
+          endif
+          if st < 0
+            assign st = 0
+          endif
+          assign v720 = ''
+          assign v480 = ''
+          assign vhls = ''
+          for src in vm.sources
+            if src.mime_type contains 'mpegurl' or src.mime_type contains 'mpegURL'
+              assign vhls = src.url
+            elsif src.height == 720
+              assign v720 = src.url
+            elsif src.height == 480
+              assign v480 = src.url
+            endif
+          endfor
+        -%}
+        <li data-t="v" data-hls="{{ vhls }}" data-sd="{{ v480 | default: v720 }}" data-mp4="{{ v720 | default: v480 }}" data-st="{{ st }}" data-ln="{{ ln }}"
+          data-poster="{{ vm.preview_image | default: p.featured_media.preview_image | image_url: width: 720 }}"
+          data-title="{{ p.title | escape }}" data-role="{{ role | escape }}" data-price="{{ p.price | money | strip_html | escape }}" data-url="{{ p.url }}"></li>
+      {%- else -%}
+        <li data-t="i" data-img="{{ p.featured_media | image_url: width: 720 }}" data-ln="2"
+          data-title="{{ p.title | escape }}" data-role="{{ role | escape }}" data-price="{{ p.price | money | strip_html | escape }}" data-url="{{ p.url }}"></li>
+      {%- endif -%}
+    {%- endfor -%}
+  </ul>
+  <div class="od-reel__stage" data-od-stage></div>
+  <ol class="od-reel__bars" data-od-bars aria-hidden="true"></ol>
+  {%- if mode == 'full' -%}
+    <a class="od-reel__label" data-od-label href="#"><b data-od-role></b><span data-od-title></span></a>
+  {%- else -%}
+    <span class="od-reel__label" data-od-label><b data-od-role></b><span data-od-title></span></span>
+  {%- endif -%}
+  {%- if mode == 'full' -%}
+    <button type="button" class="od-reel__play" data-od-play hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>{{ label_play | escape }}</span></button>
+    <div class="od-reel__end" data-od-end hidden>
+      <button type="button" class="od-reel__again" data-od-again><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg>{{ label_again | escape }}</button>
+      <button type="button" class="od-reel__buy" data-od-endbuy>{{ label_buy | escape }}</button>
+    </div>
+  {%- endif -%}
+</div>
+{%- endif -%}

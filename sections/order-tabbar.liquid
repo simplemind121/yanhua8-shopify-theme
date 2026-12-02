@@ -1,0 +1,89 @@
+{{ 'order-menu.css' | asset_url | stylesheet_tag }}
+<nav class="om-tabbar" aria-label="{{ section.settings.label | escape }}">
+  {%- for block in section.blocks -%}
+    {%- liquid
+      case block.settings.icon
+        when 'home'
+          assign href = block.settings.link | default: routes.root_url
+        when 'cart'
+          assign href = block.settings.link | default: routes.cart_url
+        when 'user'
+          assign href = block.settings.link | default: routes.account_url
+        else
+          assign href = block.settings.link | default: routes.all_products_collection_url
+      endcase
+      assign path = href | split: '?' | first
+      assign is_here = false
+      if request.path == path
+        assign is_here = true
+      endif
+    -%}
+    <a href="{{ href }}" {{ block.shopify_attributes }}{% if is_here %} aria-current="page"{% endif %}>
+      {%- if block.settings.icon == 'spark' -%}<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>{%- else -%}{%- render 'om-icon', icon: block.settings.icon -%}{%- endif -%}
+      <span>{{ block.settings.label | escape }}</span>
+      {%- if block.settings.icon == 'cart' -%}
+        <span class="om-badge" data-om-count data-om-hide-zero{% if cart.item_count == 0 %} hidden{% endif %}>{{ cart.item_count }}</span>
+      {%- endif -%}
+    </a>
+  {%- endfor -%}
+</nav>
+<script>
+  (function () {
+    if (window.omTabsBound) return;
+    window.omTabsBound = true;
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest('.om-tabbar a[href], a[data-om-replace]');
+      if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      if (a.origin !== location.origin) return;
+      e.preventDefault();
+      if (a.href === location.href) return;
+      location.replace(a.href);
+    });
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "底部导航栏（手机）",
+  "settings": [
+    { "type": "text", "id": "label", "label": "导航名称（读屏用）", "default": "主导航" }
+  ],
+  "blocks": [
+    {
+      "type": "tab",
+      "name": "导航项",
+      "settings": [
+        { "type": "text", "id": "label", "label": "文字", "default": "点单" },
+        {
+          "type": "select",
+          "id": "icon",
+          "label": "图标",
+          "options": [
+            { "value": "home", "label": "首页" },
+            { "value": "menu", "label": "全部商品" },
+            { "value": "spark", "label": "发现" },
+            { "value": "cart", "label": "购物车" },
+            { "value": "orders", "label": "订单" },
+            { "value": "user", "label": "我的" }
+          ],
+          "default": "home"
+        },
+        { "type": "url", "id": "link", "label": "链接", "info": "首页、购物车、我的可留空，自动使用默认地址" }
+      ]
+    }
+  ],
+  "max_blocks": 5,
+  "enabled_on": { "groups": ["footer"] },
+  "presets": [
+    {
+      "name": "底部导航栏（手机）",
+      "blocks": [
+        { "type": "tab", "settings": { "label": "点单", "icon": "home" } },
+        { "type": "tab", "settings": { "label": "全部商品", "icon": "menu", "link": "shopify://collections/all" } },
+        { "type": "tab", "settings": { "label": "购物车", "icon": "cart" } },
+        { "type": "tab", "settings": { "label": "我的", "icon": "user" } }
+      ]
+    }
+  ]
+}
+{% endschema %}
