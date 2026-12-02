@@ -27,13 +27,13 @@
       <ul class="om-cp__lines" role="list">
         {%- for item in cart.items -%}
           <li class="om-cp__line" data-cp-line data-vid="{{ item.variant.id }}" data-unit="{{ item.final_price }}" data-qty="{{ item.quantity }}" data-title="{{ item.product.title | escape }}">
-            <a href="{{ item.url }}" data-cp-detail="{{ item.product.handle }}" data-cp-variant="{{ item.variant.id }}" class="om-cp__img"{% if item.image %} style="--om-mbg:url({{ item.image | image_url: width: 32 }})"{% endif %} tabindex="-1" aria-hidden="true">
+            <a href="{{ item.url }}" data-cp-detail="{{ item.product.handle }}" data-cp-cn="{{ item.product.metafields.fwdesk.media.value.cn_video | escape }}" data-cp-variant="{{ item.variant.id }}" class="om-cp__img"{% if item.image %} style="--om-mbg:url({{ item.image | image_url: width: 32 }})"{% endif %} tabindex="-1" aria-hidden="true">
               {%- if item.image -%}
                 {{ item.image | image_url: width: 240 | image_tag: loading: 'lazy', widths: '120, 180, 240', sizes: '88px', alt: '' }}
               {%- endif -%}
             </a>
             <div class="om-cp__info">
-              <a class="om-cp__name" href="{{ item.url }}" data-cp-detail="{{ item.product.handle }}" data-cp-variant="{{ item.variant.id }}">{{ item.product.title }}</a>
+              <a class="om-cp__name" href="{{ item.url }}" data-cp-detail="{{ item.product.handle }}" data-cp-cn="{{ item.product.metafields.fwdesk.media.value.cn_video | escape }}" data-cp-variant="{{ item.variant.id }}">{{ item.product.title }}</a>
               {%- unless item.product.has_only_default_variant -%}
                 <p class="om-cp__meta">{{ item.variant.title }}</p>
               {%- endunless -%}
@@ -79,13 +79,13 @@
           {%- for product in rec.products limit: s.rec_limit -%}
             {%- if product.available -%}
               <li class="om-cp__rec-item">
-                <a class="om-cp__rec-img" href="{{ product.url }}" data-cp-detail="{{ product.handle }}"{% if product.featured_media %} style="--om-mbg:url({{ product.featured_media | image_url: width: 32 }})"{% endif %} tabindex="-1" aria-hidden="true">
+                <a class="om-cp__rec-img" href="{{ product.url }}" data-cp-detail="{{ product.handle }}" data-cp-cn="{{ product.metafields.fwdesk.media.value.cn_video | escape }}"{% if product.featured_media %} style="--om-mbg:url({{ product.featured_media | image_url: width: 32 }})"{% endif %} tabindex="-1" aria-hidden="true">
                   {%- if product.featured_media -%}
                     {{ product.featured_media | image_url: width: 320 | image_tag: loading: 'lazy', widths: '160, 240, 320', sizes: '170px', alt: '' }}
                   {%- endif -%}
                 </a>
                 <div class="om-cp__rec-body">
-                  <a class="om-cp__rec-name" href="{{ product.url }}" data-cp-detail="{{ product.handle }}">{{ product.title }}</a>
+                  <a class="om-cp__rec-name" href="{{ product.url }}" data-cp-detail="{{ product.handle }}" data-cp-cn="{{ product.metafields.fwdesk.media.value.cn_video | escape }}">{{ product.title }}</a>
                   <div class="om-cp__rec-foot">
                     <span class="om-price">{{ product.price | money }}</span>
                     {%- if product.has_only_default_variant -%}
@@ -93,7 +93,7 @@
                         {%- render 'om-icon', icon: 'plus' -%}
                       </button>
                     {%- else -%}
-                      <a class="om-add" href="{{ product.url }}" data-cp-detail="{{ product.handle }}" aria-label="{{ product.title | escape }}">{%- render 'om-icon', icon: 'plus' -%}</a>
+                      <a class="om-add" href="{{ product.url }}" data-cp-detail="{{ product.handle }}" data-cp-cn="{{ product.metafields.fwdesk.media.value.cn_video | escape }}" aria-label="{{ product.title | escape }}">{%- render 'om-icon', icon: 'plus' -%}</a>
                     {%- endif -%}
                   </div>
                 </div>
@@ -122,7 +122,9 @@
     data-label-add="{{ s.label_add | escape }}"
     data-label-sold="{{ 'products.product.sold_out' | t | escape }}"
     data-label-close="{{ 'accessibility.close' | t | escape }}"
-    data-label-full="查看完整详情">
+    data-label-full="查看完整详情"
+    data-label-video="{{ s.label_video | default: '燃放实拍' | escape }}"
+    data-cine-js="{{ 'om-cinema.js' | asset_url }}">
     <div class="om-dialog__inner" data-cp-body></div>
   </dialog>
 </div>
@@ -465,7 +467,8 @@
         var fs = v.featured_image.src;
         imgs = [fs].concat(imgs.filter(function (u) { return u.split('?')[0] !== fs.split('?')[0]; }));
       }
-      var h = '<div class="om-gallery-wrap"><div class="om-gallery">' + imgs.map(function (u, k) {
+      var vs = vidSrc(p);
+      var h = '<div class="om-gallery-wrap"><div class="om-gallery">' + (vs ? '<div data-cp-vslot></div>' : '') + imgs.map(function (u, k) {
         return '<div class="om-slide"><span class="om-slide__bg" style="background-image:url(&quot;' + esc(sized(u, 120)) + '&quot;)"></span><img src="' + esc(sized(u, 1000)) + '" alt="" loading="' + (k ? 'lazy' : 'eager') + '"></div>';
       }).join('') + '</div><button type="button" class="om-x" data-cp-close aria-label="' + esc(d.labelClose) + '">' + X + '</button></div>';
       h += '<h2 class="om-detail__title" id="cp-sheet-title">' + esc(p.title) + '</h2>';
@@ -484,10 +487,75 @@
         '<div class="om-qty"><button type="button" data-cp-step="-1" aria-label="-">−</button><span aria-live="polite">' + S.qty + '</span><button type="button" data-cp-step="1" aria-label="+">+</button></div></div>' +
         '<button type="button" class="om-btn" data-cp-sheet-add' + (ok ? '' : ' disabled') + '>' + esc(ok ? d.labelAdd : d.labelSold) + '</button></div>';
       dl().querySelector('[data-cp-body]').innerHTML = h;
+      if (vs) mountVideo(vs);
     }
-    function open(handle, vid, href) {
+    /* ---- firework video as the first slide (same sources and sound rules as the home sheet, via om-cinema.js) ---- */
+    function vidSrc(p) {
+      var vm = (p.media || []).filter(function (m) { return m.media_type === 'video'; })[0];
+      if (!vm) return null;
+      var src = { cn: S.cn || '' };
+      (vm.sources || []).forEach(function (s) {
+        if (/mpegurl/i.test(s.mime_type || '')) src.hls = s.url;
+        else if (s.height == 720) src.mp4 = s.url;
+        else if (s.height == 480) src.sd = s.url;
+        else if (!src.any) src.any = s.url;
+      });
+      src.mp4 = src.mp4 || src.any || '';
+      src.poster = (vm.preview_image && vm.preview_image.src) || (p.images || [])[0] || '';
+      return src;
+    }
+    function loadCine(cb) {
+      if (window.omVideo) { if (cb) cb(); return; }
+      var s = document.querySelector('script[data-cp-cine]');
+      if (!s) {
+        s = document.createElement('script');
+        s.src = dl().dataset.cineJs;
+        s.setAttribute('data-cp-cine', '');
+        document.head.appendChild(s);
+      }
+      if (cb) s.addEventListener('load', cb);
+    }
+    function dropVideo() {
+      if (S && S.v && window.omVideo) window.omVideo.release(S.v);
+      if (S) { S.v = null; S.vbox = null; }
+    }
+    function mountVideo(src) {
+      var slot = dl().querySelector('[data-cp-vslot]');
+      if (!slot) return;
+      var box = S.vbox;
+      if (box) {
+        /* redraw after a variant or quantity change: keep the same video instead of reloading it */
+        slot.parentNode.replaceChild(box, slot);
+        if (S.v && window.omVideo) window.omVideo.resume(S.v);
+      } else {
+        var tag = dl().dataset.labelVideo || '';
+        var t = document.createElement('div');
+        t.innerHTML = '<div class="om-slide om-slide--video" data-sv data-v-hls="' + esc(src.hls || '') + '" data-v-mp4="' + esc(src.mp4) + '" data-v-sd="' + esc(src.sd || '') + '" data-v-cn="' + esc(src.cn) + '">' +
+          '<span class="om-slide__bg" style="background-image:url(&quot;' + esc(sized(src.poster, 120)) + '&quot;)"></span>' +
+          '<video muted playsinline webkit-playsinline x5-playsinline loop preload="metadata" poster="' + esc(sized(src.poster, 720)) + '"></video>' +
+          (tag ? '<span class="om-vtag"><i></i>' + esc(tag) + '</span>' : '') +
+          '<button type="button" class="om-vsound" data-sv-sound aria-pressed="false" aria-label="sound"></button></div>';
+        box = t.firstChild;
+        slot.parentNode.replaceChild(box, slot);
+        var st = S;
+        st.vbox = box;
+        loadCine(function () {
+          if (S !== st || st.vbox !== box || !dl().open) return;
+          st.v = window.omVideo.mount(box, function () { return S === st && dl().open; });
+        });
+      }
+      var gal = box.parentNode;
+      gal.addEventListener('scroll', function () {
+        if (!S || !S.v || !window.omVideo) return;
+        if (gal.scrollLeft < gal.clientWidth * 0.5) window.omVideo.resume(S.v);
+        else window.omVideo.pause(S.v);
+      }, { passive: true });
+    }
+    function open(handle, vid, href, cn) {
       var m = dl();
       if (!m || !m.showModal) { location.href = href; return; }
+      dropVideo();
+      if (cn !== undefined) loadCine();
       m.querySelector('[data-cp-body]').innerHTML = '<div class="om-skel om-skel--img"></div><div class="om-skel" style="width:70%;height:22px"></div><div class="om-skel"></div>';
       if (!m.open) m.showModal();
       if (!noHist && !pushed) { pushed = true; try { history.pushState({ cpSheet: 1 }, ''); } catch (e) {} }
@@ -496,7 +564,7 @@
         .then(function (p) {
           var first = p.variants.filter(function (v) { return String(v.id) === String(vid); })[0] ||
             p.variants.filter(function (v) { return v.available; })[0] || p.variants[0];
-          S = { p: p, sel: first.options.slice(), qty: 1, multi: p.variants.length > 1 };
+          S = { p: p, sel: first.options.slice(), qty: 1, multi: p.variants.length > 1, cn: cn || '' };
           draw();
         })
         .catch(function () { location.href = href; });
@@ -574,6 +642,7 @@
     sheetDrag(dl());
     document.addEventListener('close', function (e) {
       if (e.target !== dl()) return;
+      dropVideo();
       if (pushed) { pushed = false; if (popping) popping = false; else { try { history.back(); } catch (x) {} } }
     }, true);
     window.addEventListener('popstate', function () { if (pushed && dl() && dl().open) { popping = true; dl().close(); } });
@@ -583,7 +652,7 @@
       var a = e.target.closest('[data-cp-detail]');
       if (a && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
         e.preventDefault();
-        open(a.getAttribute('data-cp-detail'), a.getAttribute('data-cp-variant'), a.href);
+        open(a.getAttribute('data-cp-detail'), a.getAttribute('data-cp-variant'), a.href, a.getAttribute('data-cp-cn') || '');
         return;
       }
       if (!m || !m.contains(e.target) || !S) return;
@@ -720,6 +789,12 @@
       "id": "label_add",
       "label": "加入购物车（读屏用）",
       "default": "加入购物车"
+    },
+    {
+      "type": "text",
+      "id": "label_video",
+      "label": "商品卡视频角标",
+      "default": "燃放实拍"
     },
     {
       "type": "header",

@@ -625,6 +625,41 @@
 
     root._cine = { open: open, mountSheet: mountSheet };
   }
+  /* in-sheet video for pages without the full cinema (cart page). Same source order, fallback, watchdog and sound rules as the home sheet.
+     box: a [data-sv] slide with data-v-hls/mp4/sd/cn and a <video>; isOpen(): whether its sheet is still showing. Returns the video. */
+  window.omVideo = {
+    mount: function (box, isOpen) {
+      var v = box.querySelector('video');
+      prep(v);
+      var d = { hls: box.dataset.vHls, mp4: box.dataset.vMp4, sd: box.dataset.vSd, cn: box.dataset.vCn };
+      load(v, sourcesFor(d, v, 'sheet'));
+      var btn = box.querySelector('[data-sv-sound]');
+      function ui() { var on = !v.muted; btn.classList.toggle('is-on', on); btn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+      function toggle(e) {
+        e.stopPropagation();
+        var on = v.muted;
+        setSound(on);
+        setMuted(v, !on);
+        if (v.paused) safePlay(v);
+        ui();
+      }
+      v.addEventListener('volumechange', ui);
+      v.addEventListener('playing', function () { box.classList.add('is-ready'); });
+      v.addEventListener('canplay', function () { if (v._want && v.paused && isOpen()) safePlay(v); });
+      play(v, soundPref());
+      ui();
+      btn.addEventListener('click', toggle);
+      box.addEventListener('click', toggle);
+      document.addEventListener('visibilitychange', function () {
+        if (!v._srcs) return;
+        if (document.hidden) v.pause(); else if (v._want && isOpen()) safePlay(v);
+      });
+      return v;
+    },
+    resume: function (v) { if (v && v._srcs && v._want !== false) safePlay(v); },
+    pause: function (v) { if (v && !v.paused) v.pause(); },
+    release: release
+  };
   function boot() { document.querySelectorAll('[data-om]').forEach(init); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
