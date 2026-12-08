@@ -3,7 +3,9 @@
 <section class="om-group om-nav--{{ gk }}{% if cards %} om-group--cards{% endif %}" id="om-g-{{ c.id }}" data-om-group data-g="{{ gk }}" aria-labelledby="om-gt-{{ c.id }}">
   <h2 class="om-group__title" id="om-gt-{{ c.id }}"><span class="om-group__ic" aria-hidden="true">{%- render 'om-cat-icon', t: gtitle -%}</span><span>{{ gtitle }}</span></h2>
   <ul class="om-group__items" role="list">
-    {%- for product in c.products limit: limit -%}
+    {%- comment -%}不加 paginate 时 Shopify 每个分类最多只给 50 款；paginate 最多一次 250 款{%- endcomment -%}
+    {%- paginate c.products by limit -%}
+    {%- for product in c.products -%}
       {%- assign v = product.selected_or_first_available_variant -%}
       {%- liquid
         assign vmedia = product.media | where: 'media_type', 'video' | first
@@ -85,5 +87,6 @@
     {%- else -%}
       <li class="om-empty">—</li>
     {%- endfor -%}
+    {%- endpaginate -%}
   </ul>
 </section>
