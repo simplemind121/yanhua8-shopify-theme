@@ -9,6 +9,34 @@
 
 ---
 
+## v2026.12.08 — 首页每个分类最多显示 250 款（原来 50）
+
+上线方式：推送到 GitHub `main`，由 Shopify GitHub 集成自动同步到线上主题「yanhua8-shopify-theme/main」`#211229835633`。
+
+### 解决的问题
+
+**新上架的「鳄枪」首页看不到、搜索框也搜不到**
+- 原因：首页每个分类用 `c.products` 循环，不加 `paginate` 时 Shopify 每个集合最多只给 50 款；「地喷」已经满 50，第 51 款以后的商品首页不显示。
+  首页搜索框（`om-search.js`）只搜首页上的商品，补充用的 `/search/suggest.json` 对简体中文返回 417（Unsupported buyer locale），所以也搜不到。
+- 「大烟花」48 款，也快到上限。
+
+### 改了什么
+- `snippets/om-group.liquid`：分类商品列表包上 `{% paginate c.products by limit %}`，一次最多取 250 款。
+- `sections/order-menu.liquid`：设置「每个分类最多显示商品数」范围改成 10–250（步长 10）。
+- `templates/index.json`：首页设成 250。（分类页 `collection.json` 仍是 30，不变。）
+- 交互不变：分类跳转、搜索、加购、视频都和原来一样；首页从 180 款变成 186 款（地喷 50 → 56）。
+
+### 怎么测的
+- 推到开发主题 `#211230490993` 预览，手机尺寸：地喷 56 款、有鳄枪，页面无 Liquid 报错；搜索框输入「鳄枪」能搜出来、能加购。店主在微信里看过后说「应用」。
+
+### 回滚
+- `git revert` 这一版的提交推到 `main`；或者在主题编辑器里把首页「每个分类最多显示商品数」调回 50（paginate 留着不影响）。
+
+### 没做
+- 搜索框补充搜索（suggest.json 不支持中文）没改：现在首页能列出所有商品，页面内搜索已经够用。
+
+---
+
 ## v2026.12.07 — 购物车页商品卡加入燃放视频
 
 上线方式：推送到 GitHub `main`，由 Shopify GitHub 集成自动同步到线上主题「yanhua8-shopify-theme/main」`#211229835633`。
