@@ -877,7 +877,20 @@
     })();
     if (count > 0) refresh().catch(function () {});
   }
-  function boot() { document.querySelectorAll('[data-om]').forEach(init); }
+  // 底栏太挤时（窄屏或金额位数多）把「分享清单」收成图标，保证「去结算」一行显示
+  function fitBar(bar) {
+    if (bar.__omFit || !window.ResizeObserver) return;
+    bar.__omFit = true;
+    var fit = function () {
+      bar.classList.remove('om-cartbar--tight');
+      if (bar.scrollWidth > bar.clientWidth + 1) bar.classList.add('om-cartbar--tight');
+    };
+    new ResizeObserver(fit).observe(bar);
+    var t = bar.querySelector('.om-cartbar__total');
+    if (t && window.MutationObserver) new MutationObserver(fit).observe(t, { childList: true, characterData: true, subtree: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  }
+  function boot() { document.querySelectorAll('[data-om]').forEach(init); document.querySelectorAll('.om-cartbar').forEach(fitBar); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
   document.addEventListener('shopify:section:load', boot);
