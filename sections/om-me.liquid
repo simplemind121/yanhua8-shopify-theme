@@ -58,7 +58,7 @@
             </summary>
             <ul class="om-me__lines" role="list">
               {%- for li in order.line_items -%}
-                <li><a href="{{ routes.root_url }}?om_p={{ li.product.handle }}">{{ li.product.title | default: li.title }}</a>{%- unless li.product.has_only_default_variant -%}<small>{{ li.variant.title }}</small>{%- endunless -%}<span>×{{ li.quantity }}</span><b class="om-price">{{ li.final_line_price | money }}</b></li>
+                <li><a href="{{ routes.root_url }}?om_p={{ li.product.handle }}" data-cp-detail="{{ li.product.handle }}" data-cp-variant="{{ li.variant.id }}" data-cp-cn="{{ li.product.metafields.fwdesk.media.value.cn_video | escape }}">{{ li.product.title | default: li.title }}</a>{%- unless li.product.has_only_default_variant -%}<small>{{ li.variant.title }}</small>{%- endunless -%}<span>×{{ li.quantity }}</span><b class="om-price">{{ li.final_line_price | money }}</b></li>
               {%- endfor -%}
             </ul>
             <div class="om-me__foot">
@@ -105,6 +105,8 @@
     {%- if s.fine_print != blank -%}<p class="om-me__fine">{{ s.fine_print | escape }}</p>{%- endif -%}
   </div>
 </div>
+{%- comment -%} 点订单里的商品：在本页原地弹出商品卡（和购物车页同一套），关掉还在订单页 {%- endcomment -%}
+{%- render 'om-psheet', scheme: s.color_scheme, label_video: s.label_video, after_add: 'stay' -%}
 
 <script>
 (function () {
@@ -147,7 +149,7 @@
     if (items.length > 4) thumbs += '<span class="om-me__more">+' + (items.length - 4) + '</span>';
     var lines = items.map(function (it) {
       var h = handle(it.u), name = esc(it.ti);
-      return '<li>' + (h ? '<a href="/?om_p=' + encodeURIComponent(decodeURIComponent(h)) + '">' + name + '</a>' : '<span class="om-me__nm">' + name + '</span>') +
+      return '<li>' + (h ? '<a href="/?om_p=' + encodeURIComponent(decodeURIComponent(h)) + '" data-cp-detail="' + esc(decodeURIComponent(h)) + '"' + (it.vid ? ' data-cp-variant="' + esc(it.vid) + '"' : '') + '>' + name + '</a>' : '<span class="om-me__nm">' + name + '</span>') +
         (it.v && it.v !== 'Default Title' ? '<small>' + esc(it.v) + '</small>' : '') +
         '<span>×' + esc(it.q) + '</span><b class="om-price">' + money(it.p) + '</b></li>';
     }).join('');
@@ -209,6 +211,7 @@
     { "type": "text", "id": "label_again_fail", "label": "再来一单失败提示", "default": "部分商品已下架或缺货，请回首页挑选" },
     { "type": "text", "id": "label_ask", "label": "问客服", "default": "问客服" },
     { "type": "text", "id": "label_detail", "label": "已登录：订单详情", "default": "物流详情" },
+    { "type": "text", "id": "label_video", "label": "商品卡视频角标", "default": "燃放实拍" },
     { "type": "text", "id": "empty_title", "label": "没有订单：标题", "default": "这台手机还没有订单" },
     { "type": "text", "id": "empty_text", "label": "没有订单：说明", "default": "下单后会自动出现在这里，不用注册" },
     { "type": "text", "id": "empty_button", "label": "没有订单：按钮", "default": "去点单" },
