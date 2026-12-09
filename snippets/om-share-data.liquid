@@ -14,7 +14,27 @@
     when 'product'
       assign s_type = 'product'
       assign s_title = product.title
-      assign s_text = product.description | strip_html | strip_newlines | truncate: 50
+      # 商品描述开头是产品台的样式代码和店名角标：按段落取「副标题，效果句」，和 order-menu.js 的 shareText() 一致
+      assign s_text = ''
+      assign d_n = 0
+      assign d_parts = product.description | split: '</p>'
+      for part in d_parts
+        assign t = part | strip_html | strip_newlines | strip
+        if t == blank or t == product.title or t contains '实拍实测' or t.size <= 4
+          continue
+        endif
+        if d_n > 0
+          assign s_text = s_text | append: '，'
+        endif
+        assign s_text = s_text | append: t
+        assign d_n = d_n | plus: 1
+        if d_n >= 2
+          break
+        endif
+      endfor
+      if s_text == blank
+        assign s_text = product.description | strip_html | strip_newlines | truncate: 50
+      endif
       assign s_price = product.selected_or_first_available_variant.price
       capture s_imgs
         for m in product.images limit: 3

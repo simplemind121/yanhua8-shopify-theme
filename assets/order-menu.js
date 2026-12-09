@@ -696,13 +696,23 @@
         '<button type="button" class="om-vsound" data-sv-sound aria-pressed="false" aria-label="sound"></button>' +
         '<button type="button" class="om-vexpand" data-sv-open aria-label="fullscreen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>';
     }
+    // 分享文案：商品描述开头是产品台的 <style> 样式代码，直接去标签会把 CSS 当成文字。
+    // 先去掉 <style>/<script>，再按段落取「副标题 + 效果句」，跳过店名角标、商品名和「燃放效果」这类短标题。
+    function shareText(p) {
+      var html = String(p.description || '').replace(/<(style|script)[\s\S]*?<\/\1>/gi, ' ');
+      var txt = function (x) { var t = document.createElement('textarea'); t.innerHTML = x.replace(/<[^>]*>/g, ' '); return t.value.replace(/\s+/g, ' ').trim(); };
+      var pick = html.split(/<\/p>/i).map(txt).filter(function (t) {
+        return t && t !== p.title && t.indexOf('实拍实测') < 0 && t.length > 4;
+      }).slice(0, 2);
+      return (pick.length ? pick.join('，') : txt(html)).slice(0, 60);
+    }
     function drawSheet(focusSel) {
       var p = S.p;
       var v = match();
       var price = v ? v.price : p.price;
       var ok = v && v.available;
       var shImgs = (p.images || []).slice(0, 3).map(function (u) { return sized(u, 720); }).join('|');
-      var shTx = String(p.description || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+      var shTx = shareText(p);
       var shb = '<button type="button" class="om-share-btn om-share-btn--sheet' + (S.detail ? ' om-share-btn--gal' : '') + '" data-om-share data-type="product"' +
         ' data-url="' + esc(p.url || ('/products/' + p.handle)) + '" data-title="' + esc(p.title) + '" data-text="' + esc(shTx) + '" data-imgs="' + esc(shImgs) + '" data-price="' + esc(String(price)) + '" aria-label="' + esc(d.labelShare || '分享') + '">' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="18" cy="5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="6" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="18" cy="19" r="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/></svg></button>';
