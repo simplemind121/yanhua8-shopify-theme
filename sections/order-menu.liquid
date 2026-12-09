@@ -206,15 +206,17 @@
     </div>
   </div>
 
+  {%- capture om_n -%}<b data-om-count>{{ cart.item_count }}</b>{%- endcapture -%}
+  {%- assign om_items_html = s.label_items | default: '共 [n] 件 · 查看' | escape | replace: '[n]', om_n -%}
   <div class="om-cartbar" data-om-cartbar{% if cart.item_count == 0 %} hidden{% endif %}>
     <button type="button" class="om-cartbar__open" data-om-open-cart aria-haspopup="dialog">
       <span class="om-cartbar__icon">{%- render 'om-icon', icon: 'bag' -%}<span class="om-badge" data-om-count>{{ cart.item_count }}</span></span>
-      <span class="om-cartbar__total" data-om-total>{{ cart.total_price | money }}</span>
+      <span class="om-cartbar__sum"><span class="om-cartbar__total" data-om-total>{{ cart.total_price | money }}</span><span class="om-cartbar__sub" aria-hidden="true">{{ om_items_html }}</span></span>
       <span class="visually-hidden">{{ s.label_view_cart | escape }}</span>
     </button>
     <form action="{{ routes.cart_url }}" method="post">
       {%- assign om_sc = settings.share_cart_btn | default: '分享清单' -%}{%- render 'om-share-btn', kind: 'cart', cls: 'om-share-btn--cart om-share-btn--pill', label: om_sc -%}
-      <button type="submit" name="checkout" class="om-cartbar__checkout">{{ s.label_checkout | escape }}</button>
+      <button type="submit" name="checkout" class="om-cartbar__checkout"><span>{{ s.label_checkout | escape }}</span><svg class="om-chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </form>
   </div>
 
@@ -254,12 +256,12 @@
       <div class="om-sdlg__foot" data-om-sfoot{% if cart.item_count == 0 %} hidden{% endif %}>
         <button type="button" class="om-cartbar__open" data-om-open-cart aria-haspopup="dialog">
           <span class="om-cartbar__icon">{%- render 'om-icon', icon: 'bag' -%}<span class="om-badge" data-om-count>{{ cart.item_count }}</span></span>
-          <span class="om-cartbar__total" data-om-total>{{ cart.total_price | money }}</span>
+          <span class="om-cartbar__sum"><span class="om-cartbar__total" data-om-total>{{ cart.total_price | money }}</span><span class="om-cartbar__sub" aria-hidden="true">{{ om_items_html }}</span></span>
           <span class="visually-hidden">{{ s.label_view_cart | escape }}</span>
         </button>
         <form action="{{ routes.cart_url }}" method="post">
           {%- assign om_sc = settings.share_cart_btn | default: '分享清单' -%}{%- render 'om-share-btn', kind: 'cart', cls: 'om-share-btn--cart om-share-btn--pill', label: om_sc -%}
-          <button type="submit" name="checkout" class="om-cartbar__checkout">{{ s.label_checkout | escape }}</button>
+          <button type="submit" name="checkout" class="om-cartbar__checkout"><span>{{ s.label_checkout | escape }}</span><svg class="om-chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </form>
       </div>
     </div>
@@ -532,6 +534,12 @@
       "id": "label_checkout",
       "label": "结算按钮",
       "default": "去结算"
+    },
+    {
+      "type": "text",
+      "id": "label_items",
+      "label": "底栏件数文字（[n] 会换成件数）",
+      "default": "共 [n] 件 · 查看"
     },
     {
       "type": "text",

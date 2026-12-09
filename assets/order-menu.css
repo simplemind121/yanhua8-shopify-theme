@@ -83,14 +83,7 @@
 .om-cartbar__icon { position: relative; width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--om-accent); color: var(--om-on-accent); box-shadow: 0 0 22px rgba(var(--color-button), .55); }
 .om-cartbar__total { font-family: var(--om-num); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .om-cartbar form { height: 100%; margin: 0; }
-/* 底栏放不下时「去结算」不换行：分享按钮收成只剩图标（om-cartbar--tight 由 order-menu.js 按实际宽度切换） */
 .om-cartbar .om-share-btn--cart { margin-right: 0; }
-.om-cartbar--tight .om-share-btn--cart { width: 44px; padding: 0; }
-.om-cartbar--tight .om-share-btn--cart span { display: none; }
-/* 还放不下（微信把字调大时）：再收窄间距和金额字号，保证「去结算」完整显示 */
-.om-cartbar--tighter .om-cartbar__open { gap: 8px; min-width: 0; }
-.om-cartbar--tighter .om-cartbar__total { font-size: 18px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.om-cartbar--tighter .om-cartbar__checkout { padding: 0 14px; }
 .om-cartbar__checkout { flex: none; white-space: nowrap; height: 100%; padding: 0 22px; border: 0; background: var(--om-accent); color: var(--om-on-accent); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
 .om-dialog { width: 100%; max-width: 100%; max-height: 90vh; margin: auto 0 0; padding: 0; border: 0; border-radius: 24px 24px 0 0; overflow-y: auto; overscroll-behavior: contain; background: var(--om-bg); background-image: linear-gradient(var(--om-soft), var(--om-soft)); color: var(--om-fg); font-family: inherit; box-shadow: 0 -20px 60px rgba(0,0,0,.5); }
 .om-dialog[open] { animation: om-up .32s var(--om-ease); }
@@ -849,3 +842,33 @@ body:has(.om-dialog[open]) .om-kf, body:has(.om-viewer[open]) .om-kf { visibilit
 .om-ps-toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 2147483001; display: flex; align-items: center; gap: 14px; padding: 10px 10px 10px 18px; border-radius: 999px; background: rgba(30, 8, 14, .94); border: 1px solid rgba(242, 207, 134, .4); color: #fff; font-size: 14px; box-shadow: 0 16px 40px -12px rgba(0,0,0,.7); transform: translate(-50%, 20px); opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .25s cubic-bezier(.2,.8,.2,1); }
 .om-ps-toast.is-on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 .om-ps-toast a { padding: 6px 14px; border-radius: 999px; background: var(--om-metal, #e0bb72); color: #2a1708; font-weight: 800; text-decoration: none; white-space: nowrap; }
+
+/* ===== 结算底栏 v2：金额两行 + 分享圆形图标 + 「去结算」完整胶囊（首页底栏、搜索页底部、购物车页、清单页统一） ===== */
+.om-cartbar { height: 60px; padding: 0 5px 0 9px; gap: 8px; }
+.om-cartbar__open { gap: 10px; }
+.om-cartbar__icon { flex: none; }
+.om-cartbar__sum { display: flex; flex-direction: column; justify-content: center; line-height: 1.15; }
+.om-cartbar .om-cartbar__total, .om-sdlg__foot .om-cartbar__total { font-size: 22px; white-space: nowrap; }
+/* 件数行不撑宽底栏：宽度跟随金额，放不下就省略 */
+.om-cartbar__sub { max-width: 0; min-width: 100%; margin-top: 3px; font-size: 12px; letter-spacing: .02em; color: rgba(255, 240, 225, .6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.om-cartbar__sub b { font-weight: 700; color: rgba(255, 240, 225, .88); }
+.om-cartbar__sub::after { content: ' \203A'; }
+.om-cartbar form, .om-sdlg__foot form { flex: none; display: flex; align-items: center; gap: 8px; height: 100%; }
+.om-cartbar form .om-share-btn--cart, .om-sdlg__foot form .om-share-btn--cart, .om-cp__bar .om-share-btn--cart { --sb: 42px; width: 42px; height: 42px; min-width: 42px; padding: 0; margin: 0; }
+.om-cartbar form .om-share-btn--cart span, .om-sdlg__foot form .om-share-btn--cart span { display: none; }
+.om-cartbar .om-cartbar__checkout, .om-sdlg__foot .om-cartbar__checkout, .om-cp__checkout { height: 48px; padding: 0 16px 0 22px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 2px; white-space: nowrap; font-size: 17px; font-weight: 800; letter-spacing: .06em; }
+.om-chev { width: 16px; height: 16px; flex: none; margin-right: -2px; }
+.om-cp__checkout.is-loading .om-chev { visibility: hidden; }
+/* 放不下时（微信把字调大）：先缩金额字号和按钮内距，再缩间距；由 order-menu.js 按实际宽度切换 */
+.om-cartbar--tight .om-cartbar__total { font-size: 19px !important; }
+.om-cartbar--tight .om-cartbar__checkout { padding: 0 12px 0 16px; }
+/* 最后一级：金额允许省略，保证「去结算」永远完整 */
+.om-cartbar--tighter .om-cartbar__open, .om-cartbar--tighter .om-cartbar__sum { min-width: 0; gap: 6px; }
+.om-cartbar--tighter .om-cartbar__total { overflow: hidden; text-overflow: ellipsis; }
+.om-cartbar--tighter .om-cartbar__total { font-size: 17px !important; }
+.om-cartbar--tighter form { gap: 6px; }
+/* 购物车页 / 清单页：同一套尺寸 */
+.om-cp__bar { height: 60px; padding: 0 5px 0 20px; gap: 8px; }
+.om-cp__bar .om-price { font-size: 22px; white-space: nowrap; }
+.om-cp__bar > .om-share-btn--cart { margin-left: auto; }
+

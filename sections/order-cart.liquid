@@ -112,7 +112,7 @@
         <span class="om-price" data-cp-total>{{ cart.total_price | money }}</span>
       </div>
       {%- assign om_sc = settings.share_cart_btn | default: '分享清单' -%}{%- render 'om-share-btn', kind: 'cart', cls: 'om-share-btn--cart om-share-btn--pill', label: om_sc -%}
-      <button type="submit" name="checkout" class="om-cp__checkout">{{ s.label_checkout | escape }}</button>
+      <button type="submit" name="checkout" class="om-cp__checkout"><span>{{ s.label_checkout | escape }}</span><svg class="om-chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </form>
   {%- endif -%}
 </div>
