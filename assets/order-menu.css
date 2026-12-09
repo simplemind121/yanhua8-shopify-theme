@@ -87,6 +87,10 @@
 .om-cartbar .om-share-btn--cart { margin-right: 0; }
 .om-cartbar--tight .om-share-btn--cart { width: 44px; padding: 0; }
 .om-cartbar--tight .om-share-btn--cart span { display: none; }
+/* 还放不下（微信把字调大时）：再收窄间距和金额字号，保证「去结算」完整显示 */
+.om-cartbar--tighter .om-cartbar__open { gap: 8px; min-width: 0; }
+.om-cartbar--tighter .om-cartbar__total { font-size: 18px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.om-cartbar--tighter .om-cartbar__checkout { padding: 0 14px; }
 .om-cartbar__checkout { flex: none; white-space: nowrap; height: 100%; padding: 0 22px; border: 0; background: var(--om-accent); color: var(--om-on-accent); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
 .om-dialog { width: 100%; max-width: 100%; max-height: 90vh; margin: auto 0 0; padding: 0; border: 0; border-radius: 24px 24px 0 0; overflow-y: auto; overscroll-behavior: contain; background: var(--om-bg); background-image: linear-gradient(var(--om-soft), var(--om-soft)); color: var(--om-fg); font-family: inherit; box-shadow: 0 -20px 60px rgba(0,0,0,.5); }
 .om-dialog[open] { animation: om-up .32s var(--om-ease); }

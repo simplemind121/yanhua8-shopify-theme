@@ -892,13 +892,20 @@
     if (bar.__omFit || !window.ResizeObserver) return;
     bar.__omFit = true;
     var fit = function () {
-      bar.classList.remove('om-cartbar--tight');
-      if (bar.scrollWidth > bar.clientWidth + 1) bar.classList.add('om-cartbar--tight');
+      var over = function () { return bar.scrollWidth > bar.clientWidth + 1; };
+      bar.classList.remove('om-cartbar--tight', 'om-cartbar--tighter');
+      if (over()) bar.classList.add('om-cartbar--tight');
+      if (over()) bar.classList.add('om-cartbar--tighter');
     };
-    new ResizeObserver(fit).observe(bar);
+    /* 观察底栏和里面的按钮：微信「字体大小」会在页面加载后才把字放大，底栏宽度不变但按钮会变宽 */
+    var ro = new ResizeObserver(fit);
+    ro.observe(bar);
+    bar.querySelectorAll('.om-cartbar__icon, .om-share-btn--cart, .om-cartbar__checkout').forEach(function (el) { ro.observe(el); });
     var t = bar.querySelector('.om-cartbar__total');
     if (t && window.MutationObserver) new MutationObserver(fit).observe(t, { childList: true, characterData: true, subtree: true });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    window.addEventListener('load', fit);
+    window.addEventListener('pageshow', fit);
   }
   function boot() { document.querySelectorAll('[data-om]').forEach(init); document.querySelectorAll('.om-cartbar').forEach(fitBar); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
