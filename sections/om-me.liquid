@@ -18,6 +18,7 @@
   data-label-again="{{ s.label_again | escape }}"
   data-label-placed="{{ s.label_placed | escape }}"
   data-label-ask="{{ s.label_ask | escape }}"
+  data-label-share="{{ s.label_share | escape }}"
   data-label-again-fail="{{ s.label_again_fail | escape }}"
   data-kf="{{ s.kf_link | escape }}"
   data-cart="{{ routes.cart_url }}">
@@ -61,8 +62,42 @@
                 <li><a href="{{ routes.root_url }}?om_p={{ li.product.handle }}" data-cp-detail="{{ li.product.handle }}" data-cp-variant="{{ li.variant.id }}" data-cp-cn="{{ li.product.metafields.fwdesk.media.value.cn_video | escape }}">{{ li.product.title | default: li.title }}</a>{%- unless li.product.has_only_default_variant -%}<small>{{ li.variant.title }}</small>{%- endunless -%}<span>×{{ li.quantity }}</span><b class="om-price">{{ li.final_line_price | money }}</b></li>
               {%- endfor -%}
             </ul>
+            {%- liquid
+              assign o_spec = ''
+              capture o_items
+                echo '['
+                for li in order.line_items
+                  if li.variant.id
+                    assign o_spec = o_spec | append: li.variant.id | append: ':' | append: li.quantity | append: ','
+                  endif
+                  unless forloop.first
+                    echo ','
+                  endunless
+                  assign o_v = ''
+                  unless li.product.has_only_default_variant
+                    assign o_v = li.variant.title
+                  endunless
+                  assign o_img = ''
+                  if li.image
+                    assign o_img = li.image | image_url: width: 240
+                  endif
+                  assign o_t = li.product.title | default: li.title
+                  echo '{"ti":'
+                  echo o_t | json
+                  echo ',"v":'
+                  echo o_v | json
+                  echo ',"q":'
+                  echo li.quantity
+                  echo ',"img":'
+                  echo o_img | json
+                  echo '}'
+                endfor
+                echo ']'
+              endcapture
+            -%}
             <div class="om-me__foot">
               <span class="om-me__no">{{ s.label_no | escape }} {{ order.name }}</span>
+              {%- if o_spec != blank -%}<button type="button" class="om-me__act om-me__share" data-om-share="order" data-spec="{{ o_spec | remove_last: ',' }}" data-items="{{ o_items | escape }}" aria-label="{{ s.label_share | escape }}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/></svg><span>{{ s.label_share | escape }}</span></button>{%- endif -%}
               <a class="om-me__act" href="{{ order.customer_url }}">{{ s.label_detail | escape }}</a>
             </div>
           </details>
@@ -160,6 +195,7 @@
       '<span class="om-me__row"><span class="om-me__cnt">' + esc((d.labelItems || '').replace('[n]', n)) + '</span><span class="om-me__sum">' + esc(d.labelTotal) + ' <b class="om-price">' + money(o.total) + '</b></span></span>' +
       '</summary><ul class="om-me__lines" role="list">' + lines + '</ul>' +
       '<div class="om-me__foot"><button type="button" class="om-me__no" data-me-copy="' + esc(o.id) + '">' + esc(d.labelNo) + ' ' + esc(o.id) + ' <em>' + esc(d.labelCopy) + '</em></button>' +
+      (canAgain ? '<button type="button" class="om-me__act om-me__share" data-om-share="order" data-spec="' + esc(items.filter(function (it) { return it.vid; }).map(function (it) { return it.vid + ':' + (Number(it.q) || 1); }).join(',')) + '" data-items="' + esc(JSON.stringify(items.map(function (it) { return { ti: it.ti, v: it.v, q: it.q, img: img(it.img).replace(/([?&])width=\d+/, '$1width=240') }; }))) + '" aria-label="' + esc(d.labelShare) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/></svg><span>' + esc(d.labelShare) + '</span></button>' : '') +
       (d.kf ? '<a class="om-me__act" href="' + esc(d.kf) + '" target="_blank" rel="noopener">' + esc(d.labelAsk) + '</a>' : '') +
       (canAgain ? '<button type="button" class="om-me__act om-me__act--main" data-me-again="' + esc(o.id) + '">' + esc(d.labelAgain) + '</button>' : '') +
       '</div></details>';
@@ -210,6 +246,7 @@
     { "type": "text", "id": "label_again", "label": "再来一单", "default": "再来一单" },
     { "type": "text", "id": "label_again_fail", "label": "再来一单失败提示", "default": "部分商品已下架或缺货，请回首页挑选" },
     { "type": "text", "id": "label_ask", "label": "问客服", "default": "问客服" },
+    { "type": "text", "id": "label_share", "label": "分享订单", "default": "分享" },
     { "type": "text", "id": "label_detail", "label": "已登录：订单详情", "default": "物流详情" },
     { "type": "text", "id": "label_video", "label": "商品卡视频角标", "default": "燃放实拍" },
     { "type": "text", "id": "empty_title", "label": "没有订单：标题", "default": "这台手机还没有订单" },

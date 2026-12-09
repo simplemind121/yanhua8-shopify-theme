@@ -48,3 +48,14 @@
 .om-me__tx small { font-size: 12px; color: var(--om-muted); }
 .om-me__go { color: var(--om-muted); font-size: 22px; }
 .om-me__fine { margin: 0 4px; font-size: 12px; line-height: 1.6; color: var(--om-muted); text-align: center; }
+/* 「烟花清单」落地页（sections/om-list.liquid） */
+.om-list__sub { margin: -6px 2px 0; font-size: 13px; color: var(--om-muted); }
+.om-list__skel { height: 112px; border-radius: 20px; background: linear-gradient(90deg, var(--om-soft), rgba(255,255,255,.1), var(--om-soft)); background-size: 200% 100%; animation: om-ls-skel 1.2s linear infinite; }
+@keyframes om-ls-skel { to { background-position: -200% 0; } }
+.om-list__q { font-family: var(--om-num); font-size: 18px; color: var(--om-muted); }
+.om-list__sold { font-size: 13px; font-weight: 700; color: #ffb39b; }
+.om-list__gone { opacity: .55; }
+.om-list__bar[hidden] { display: none; }
+.om-list .om-cp__line { background: rgba(34, 10, 16, .88); }
+.om-me__share { gap: 5px; padding: 0 12px; }
+.om-me__share svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }

@@ -1,0 +1,146 @@
+{%- comment -%}
+  「烟花清单」落地页：/pages/list?view=list&l=<规格ID>:<数量>,...&k=cart|order
+  分享出去的海报和文字都不带价格，扫码/点链接来到这里才显示实时价格、合计，并可一键全部加入购物车。
+  链接里只有规格 ID：用 /variants/<id>（HEAD，会跳到 /products/<handle>）找到商品，再取 /products/<handle>.js。
+{%- endcomment -%}
+{{ 'order-menu.css' | asset_url | stylesheet_tag }}
+{{ 'om-me.css' | asset_url | stylesheet_tag }}
+{%- render 'om-num-font' -%}
+{%- assign s = section.settings -%}
+<div class="om om-cartpage om-me om-list color-{{ s.color_scheme }}" data-om-list
+  data-root="{{ routes.root_url }}"
+  data-cart="{{ routes.cart_url }}"
+  data-money="{{ shop.money_format | strip_html | escape }}"
+  data-title-cart="{{ s.title_cart | escape }}"
+  data-title-order="{{ s.title_order | escape }}"
+  data-label-items="{{ s.label_items | escape }}"
+  data-label-gone="{{ s.label_gone | escape }}"
+  data-label-sold="{{ s.label_sold | escape }}"
+  data-label-add-all="{{ s.label_add_all | escape }}"
+  data-label-adding="{{ s.label_adding | escape }}"
+  data-label-fail="{{ s.label_fail | escape }}">
+  <div class="om-cp">
+    <div class="om-cp__head">
+      <h1 class="om-cp__title" data-ls-title>{{ s.title_cart | escape }}</h1>
+    </div>
+    <p class="om-list__sub" data-ls-sub>{{ s.sub | escape }}</p>
+    <ul class="om-cp__lines" role="list" data-ls-lines>
+      <li class="om-list__skel"></li><li class="om-list__skel"></li><li class="om-list__skel"></li>
+    </ul>
+    <div class="om-cp__empty om-me__empty" data-ls-empty hidden>
+      <span class="om-cp__empty-icon">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg>
+      </span>
+      <p class="om-cp__empty-title">{{ s.empty_title | escape }}</p>
+      <a class="om-btn" href="{{ routes.root_url }}" data-om-replace>{{ s.empty_button | escape }}</a>
+    </div>
+    {%- if s.fine_print != blank -%}<p class="om-me__fine">{{ s.fine_print | escape }}</p>{%- endif -%}
+  </div>
+  <div class="om-cp__bar om-list__bar" data-ls-bar hidden>
+    <div class="om-cp__bar-total">
+      <span class="om-cp__bar-label">{{ s.label_total | escape }}</span>
+      <span class="om-price" data-ls-total></span>
+    </div>
+    <button type="button" class="om-cp__checkout" data-ls-add style="white-space:nowrap">{{ s.label_add_all | escape }}</button>
+  </div>
+</div>
+{%- render 'om-psheet', scheme: s.color_scheme, after_add: 'stay' -%}
+
+<script>
+(function () {
+  var root = document.querySelector('[data-om-list]');
+  if (!root || root.__bound) return;
+  root.__bound = true;
+  var d = root.dataset, base = (d.root || '/').replace(/\/$/, '');
+  var box = root.querySelector('[data-ls-lines]'), bar = root.querySelector('[data-ls-bar]');
+  var q = new URLSearchParams(location.search);
+  if (q.get('k') === 'order') root.querySelector('[data-ls-title]').textContent = d.titleOrder;
+  var want = (q.get('l') || '').split(',').map(function (p) {
+    var m = /^(\d{5,20}):(\d{1,3})$/.exec(p.trim());
+    return m ? { vid: m[1], q: Math.min(99, Math.max(1, Number(m[2]))) } : null;
+  }).filter(Boolean).slice(0, 30);
+
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function money(c) {
+    var f = d.money || '¥{' + '{amount}}', v = (Number(c) || 0) / 100;
+    return f.replace(/\{\{\s*(\w+)\s*\}\}/, function (m, k) {
+      if (k.indexOf('no_decimals') > -1) return String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      if (k.indexOf('comma_separator') > -1) return v.toFixed(2).replace('.', ',');
+      return v.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    });
+  }
+  function sized(u, w) { if (!u) return ''; if (u.indexOf('//') === 0) u = 'https:' + u; return u + (u.indexOf('?') > -1 ? '&' : '?') + 'width=' + w; }
+  function empty() { box.innerHTML = ''; root.querySelector('[data-ls-empty]').hidden = false; }
+  if (!want.length) { empty(); return; }
+
+  /* 规格 ID → 商品：/variants/<id> 会跳到 /products/<handle>；同一商品只取一次 .js */
+  var prodP = {};
+  function product(handle) {
+    if (!prodP[handle]) prodP[handle] = fetch(base + '/products/' + handle + '.js', { headers: { Accept: 'application/json' } }).then(function (r) { if (!r.ok) throw r; return r.json(); });
+    return prodP[handle];
+  }
+  function resolve(w) {
+    return fetch(base + '/variants/' + w.vid, { method: 'HEAD', redirect: 'follow' }).then(function (r) {
+      var m = r.ok && /\/products\/([^/?#]+)/.exec(new URL(r.url).pathname);
+      if (!m) throw r;
+      return product(m[1]).then(function (p) {
+        var v = p.variants.filter(function (x) { return String(x.id) === w.vid; })[0];
+        if (!v) throw p;
+        return { w: w, p: p, v: v, handle: decodeURIComponent(m[1]) };
+      });
+    }).catch(function () { return { w: w, gone: true }; });
+  }
+
+  Promise.all(want.map(resolve)).then(function (rows) {
+    var total = 0, n = 0, ok = [];
+    var html = rows.map(function (r) {
+      if (r.gone) return '<li class="om-cp__line om-list__gone"><div class="om-cp__img"></div><div class="om-cp__info"><p class="om-cp__name">' + esc(d.labelGone) + '</p><p class="om-cp__meta">×' + r.w.q + '</p></div></li>';
+      var p = r.p, v = r.v, avail = v.available;
+      var img = (v.featured_image && v.featured_image.src) || p.featured_image || (p.images || [])[0] || '';
+      var line = v.price * r.w.q;
+      if (avail) { total += line; n += r.w.q; ok.push({ id: v.id, quantity: r.w.q }); }
+      var vt = p.variants.length > 1 && v.title && v.title !== 'Default Title' ? '<p class="om-cp__meta">' + esc(v.title) + '</p>' : '';
+      var link = base + '/products/' + encodeURIComponent(r.handle);
+      return '<li class="om-cp__line' + (avail ? '' : ' om-list__gone') + '">' +
+        '<a class="om-cp__img" href="' + esc(link) + '" data-cp-detail="' + esc(r.handle) + '" data-cp-variant="' + v.id + '" tabindex="-1" aria-hidden="true">' + (img ? '<img src="' + esc(sized(img, 240)) + '" alt="" loading="lazy">' : '') + '</a>' +
+        '<div class="om-cp__info"><a class="om-cp__name" href="' + esc(link) + '" data-cp-detail="' + esc(r.handle) + '" data-cp-variant="' + v.id + '">' + esc(p.title) + '</a>' + vt +
+        (r.w.q > 1 ? '<p class="om-cp__unit">' + money(v.price) + ' × ' + r.w.q + '</p>' : '') +
+        '<div class="om-cp__row"><span class="om-price">' + money(line) + '</span>' +
+        (avail ? '<span class="om-list__q">×' + r.w.q + '</span>' : '<span class="om-list__sold">' + esc(d.labelSold) + '</span>') + '</div></div></li>';
+    }).join('');
+    if (!ok.length && rows.every(function (r) { return r.gone; })) { empty(); return; }
+    box.innerHTML = html;
+    root.querySelector('[data-ls-total]').textContent = money(total);
+    bar.hidden = !ok.length;
+    var btn = root.querySelector('[data-ls-add]');
+    btn.addEventListener('click', function () {
+      btn.disabled = true; btn.textContent = d.labelAdding;
+      fetch(base + '/cart/add.js', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ items: ok }) })
+        .then(function (r) { if (!r.ok) throw r; location.href = d.cart || '/cart'; })
+        .catch(function () { btn.disabled = false; btn.textContent = d.labelAddAll; alert(d.labelFail); });
+    });
+  });
+})();
+</script>
+
+{% schema %}
+{
+  "name": "烟花清单（分享落地页）",
+  "settings": [
+    { "type": "color_scheme", "id": "color_scheme", "label": "配色", "default": "scheme-1" },
+    { "type": "text", "id": "title_cart", "label": "标题：购物车清单", "default": "好友分享的烟花清单" },
+    { "type": "text", "id": "title_order", "label": "标题：订单", "default": "好友分享的烟花订单" },
+    { "type": "text", "id": "sub", "label": "副标题", "default": "店铺实时价格 · 点商品看燃放视频" },
+    { "type": "text", "id": "label_items", "label": "件数", "default": "共 [n] 件" },
+    { "type": "text", "id": "label_total", "label": "合计", "default": "合计" },
+    { "type": "text", "id": "label_add_all", "label": "一键加购按钮", "default": "全部加入购物车" },
+    { "type": "text", "id": "label_adding", "label": "加购中", "default": "正在加入…" },
+    { "type": "text", "id": "label_fail", "label": "加购失败提示", "default": "部分商品缺货，请稍后再试或单独加购" },
+    { "type": "text", "id": "label_gone", "label": "商品已下架", "default": "这款商品已下架" },
+    { "type": "text", "id": "label_sold", "label": "售罄", "default": "暂时缺货" },
+    { "type": "text", "id": "empty_title", "label": "清单无效：标题", "default": "清单里的商品暂时看不到了" },
+    { "type": "text", "id": "empty_button", "label": "清单无效：按钮", "default": "去点单" },
+    { "type": "text", "id": "fine_print", "label": "底部说明", "default": "价格以店铺实时价格为准；加入购物车后可调整数量。" }
+  ]
+}
+{% endschema %}

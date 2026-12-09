@@ -711,7 +711,7 @@
       var v = match();
       var price = v ? v.price : p.price;
       var ok = v && v.available;
-      var shImgs = (p.images || []).slice(0, 3).map(function (u) { return sized(u, 720); }).join('|');
+      var shImgs = (p.images || []).slice(0, 3).map(function (u) { return sized(u, 1080); }).join('|');
       var shTx = shareText(p);
       var shb = '<button type="button" class="om-share-btn om-share-btn--sheet' + (S.detail ? ' om-share-btn--gal' : '') + '" data-om-share data-type="product"' +
         ' data-url="' + esc(p.url || ('/products/' + p.handle)) + '" data-title="' + esc(p.title) + '" data-text="' + esc(shTx) + '" data-imgs="' + esc(shImgs) + '" data-price="' + esc(String(price)) + '" aria-label="' + esc(d.labelShare || '分享') + '">' +

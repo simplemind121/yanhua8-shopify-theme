@@ -1555,6 +1555,30 @@
         "label": "打开清单后的提示",
         "info": "[n] 会换成件数",
         "default": "已按好友的清单加好 [n] 件"
+      },
+      {
+        "type": "text",
+        "id": "share_order_title",
+        "label": "订单分享标题",
+        "default": "我选的这些烟花"
+      },
+      {
+        "type": "text",
+        "id": "share_cta_product",
+        "label": "单品海报号召语（海报不显示价格）",
+        "default": "扫码看实拍燃放 · 查看价格"
+      },
+      {
+        "type": "text",
+        "id": "share_cta_list",
+        "label": "清单海报号召语",
+        "default": "扫码查看价格 · 一键下单"
+      },
+      {
+        "type": "text",
+        "id": "share_cta_price",
+        "label": "其他海报号召语（替代价格位置）",
+        "default": "扫码查看价格"
       }
     ]
   }

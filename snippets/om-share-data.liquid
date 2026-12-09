@@ -38,7 +38,7 @@
       assign s_price = product.selected_or_first_available_variant.price
       capture s_imgs
         for m in product.images limit: 3
-          echo m | image_url: width: 720
+          echo m | image_url: width: 1080
           echo '|'
         endfor
       endcapture
@@ -105,11 +105,18 @@
     endcapture
   endif
   assign img_list = s_imgs | split: '|'
+  # 清单分享的落地页（后台 handle 为 list 的页面）；没有这个页面时 om-share.js 退回旧的 ?om_cart= 自动加购
+  assign list_page = pages['list']
+  assign list_url = ''
+  if list_page.handle == 'list'
+    assign list_url = list_page.url | append: '?view=list'
+  endif
 -%}
 <script type="application/json" id="om-share-page">
 {
   "root": {{ routes.root_url | json }},
   "qr": {{ 'om-qr.js' | asset_url | json }},
+  "list_url": {{ list_url | json }},
   "shop": {{ settings.share_poster_brand | default: shop.name | json }},
   "kicker": {{ settings.share_poster_kicker | default: '节日烟花 · 一键配齐' | json }},
   "tagline": {{ settings.share_poster_tagline | default: '扫码进店，挑好就能下单' | json }},
@@ -127,7 +134,11 @@
     "wx_tip": {{ settings.share_wx_tip | default: '点右上角「···」，选择「发送给朋友」或「分享到朋友圈」' | json }},
     "save_tip": {{ settings.share_save_tip | default: '长按图片保存，发朋友圈或小红书' | json }},
     "cart_title": {{ settings.share_cart_title | default: '帮我看看这份烟花清单' | json }},
-    "cart_added": {{ settings.share_cart_added | default: '已按好友的清单加好 [n] 件' | json }}
+    "cart_added": {{ settings.share_cart_added | default: '已按好友的清单加好 [n] 件' | json }},
+    "order_title": {{ settings.share_order_title | default: '我选的这些烟花' | json }},
+    "cta_price": {{ settings.share_cta_price | default: '扫码查看价格' | json }},
+    "cta_product": {{ settings.share_cta_product | default: '扫码看实拍燃放 · 查看价格' | json }},
+    "cta_list": {{ settings.share_cta_list | default: '扫码查看价格 · 一键下单' | json }}
   }
 }
 </script>

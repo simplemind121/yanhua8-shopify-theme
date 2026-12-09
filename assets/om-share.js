@@ -31,8 +31,15 @@
     u.searchParams.set('utm_source', 'share');
     u.searchParams.set('utm_medium', medium);
     u.searchParams.set('utm_campaign', d.type || 'page');
-    return u.toString();
+    /* 清单链接里的 : 和 , 不转义，链接更短，海报上的二维码不会太密 */
+    return u.toString().replace(/%3A/gi, ':').replace(/%2C/gi, ',');
   }
+  /* 清单链接：有「烟花清单」页时打开它（看价格、一键加购）；没有时退回旧的 ?om_cart= 自动加购 */
+  function listLink(spec, kind) {
+    if (CFG.list_url) return location.origin + CFG.list_url + (CFG.list_url.indexOf('?') > -1 ? '&' : '?') + 'l=' + spec + '&k=' + kind;
+    return location.origin + ROOT + '?om_cart=' + spec;
+  }
+  function vname(v) { return v && v !== 'Default Title' ? v : ''; }
   function money(cents) {
     var n = Math.round(Number(cents) || 0) / 100;
     var fixed = n % 1 === 0 ? String(n) : n.toFixed(2);
@@ -86,6 +93,7 @@
     wechat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9.2 4C5.2 4 2 6.7 2 10c0 1.9 1 3.6 2.7 4.7L4 17l2.6-1.3c.8.2 1.7.4 2.6.4h.6a5.6 5.6 0 0 1-.2-1.5c0-3.3 3.1-5.9 7-5.9h.5C16.4 6 13.1 4 9.2 4Zm-2.4 3.4a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8Zm4.8 0a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8ZM16.6 10C13.5 10 11 12 11 14.6s2.5 4.6 5.6 4.6c.6 0 1.2-.1 1.8-.3L20.6 20l-.6-1.9c1.2-.9 2-2.1 2-3.5 0-2.6-2.5-4.6-5.4-4.6Zm-1.9 2.6a.7.7 0 1 1 0 1.4.7.7 0 0 1 0-1.4Zm3.8 0a.7.7 0 1 1 0 1.4.7.7 0 0 1 0-1.4Z"/></svg>',
     poster: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 14l3-3 3 3 2-2 2 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="7.5" r="1.3" fill="currentColor"/><path d="M7 17.5h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
     copy: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
+    list: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="4.5" cy="6" r="1.4" fill="currentColor"/><circle cx="4.5" cy="12" r="1.4" fill="currentColor"/><circle cx="4.5" cy="18" r="1.4" fill="currentColor"/></svg>',
     more: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M6 12v6a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
 
@@ -113,14 +121,41 @@
         var names = c.items.slice(0, 3).map(function (i) { return i.product_title; }).join('、');
         return {
           type: 'cart',
-          url: location.origin + ROOT + '?om_cart=' + spec,
+          url: listLink(spec, 'cart'),
           title: t('cart_title', '帮我看看这份烟花清单'),
           text: c.item_count + ' 件 · ' + names + (c.items.length > 3 ? ' 等' : ''),
-          imgs: c.items.map(function (i) { return i.image; }).filter(Boolean).slice(0, 3),
-          price: c.total_price,
-          priceLabel: t('cart_total', '合计')
+          imgs: [],
+          items: c.items.map(function (i) { return { ti: i.product_title, v: vname(i.variant_title), q: i.quantity, img: i.image }; }),
+          count: c.item_count,
+          price: null
         };
       });
+  }
+  /* 「我的」订单分享：按钮带 data-spec（规格:数量）和 data-items（商品名、规格、数量、图） */
+  function fromOrder(btn) {
+    var items = [];
+    try { items = JSON.parse(btn.getAttribute('data-items') || '[]') || []; } catch (e) {}
+    var spec = btn.getAttribute('data-spec') || '';
+    if (!items.length || !spec) return null;
+    var n = items.reduce(function (a, i) { return a + (Number(i.q) || 0); }, 0);
+    return {
+      type: 'order',
+      url: listLink(spec, 'order'),
+      title: t('order_title', '我选的这些烟花'),
+      text: n + ' 件 · ' + items.slice(0, 3).map(function (i) { return i.ti; }).join('、') + (items.length > 3 ? ' 等' : ''),
+      imgs: [],
+      items: items.map(function (i) { return { ti: i.ti, v: vname(i.v), q: i.q, img: i.img }; }),
+      count: n,
+      price: null
+    };
+  }
+  /* 复制清单：纯文字，不带价格，附链接 */
+  function listText(d) {
+    var lines = ['【' + (CFG.shop || '') + ' · ' + d.title + '】'];
+    d.items.forEach(function (i, k) { lines.push((k + 1) + '. ' + i.ti + (i.v ? '（' + i.v + '）' : '') + ' ×' + i.q); });
+    lines.push(t('list_tail', '共 [n] 件，点开看价格、一键下单：').replace('[n]', d.count));
+    lines.push(link(d, 'copy'));
+    return lines.join('\n');
   }
 
   /* ---------- sheet ---------- */
@@ -149,6 +184,7 @@
     if (ENV === 'wechat') h += actBtn('wechat', 'wechat', t('wx_friend', '发给朋友 / 朋友圈'));
     if (!INAPP && navigator.share) h += actBtn('system', 'more', t('system', '发给好友'));
     h += actBtn('poster', 'poster', t('poster', '生成海报'));
+    if (d.items) h += actBtn('list', 'list', t('copy_list', '复制清单'));
     h += actBtn('copy', 'copy', INAPP && ENV !== 'wechat' ? t('copy_key', '复制口令') : t('copy', '复制链接'));
     sheet.querySelector('.oms__acts').innerHTML = h;
     var qr = sheet.querySelector('.oms__qr');
@@ -171,6 +207,10 @@
       return copyText(s).then(function (ok) { closeDlg(sheet); toast(ok ? t('copied', '已复制，去粘贴给好友吧') : u); });
     }
     if (key === 'poster') { closeDlg(sheet); return poster(d); }
+    if (key === 'list') {
+      var txt = listText(d);
+      return copyText(txt).then(function (ok) { closeDlg(sheet); toast(ok ? t('list_copied', '清单已复制，去粘贴给好友吧') : txt); });
+    }
   }
 
   /* ---------- WeChat guide ---------- */
@@ -179,7 +219,7 @@
     closeDlg(sheet);
     var target = link(d, 'wechat');
     var samePage = false;
-    try { samePage = new URL(target).pathname === location.pathname && d.type !== 'cart'; } catch (e) {}
+    try { samePage = new URL(target).pathname === location.pathname && !d.items; } catch (e) {}
     if (samePage) {
       try { history.replaceState(history.state, '', target); } catch (e) {}
     } else {
@@ -289,10 +329,8 @@
     var ty = 978 + n * 74 - 6;
     if (d.text) { c.fillStyle = 'rgba(255,240,225,.72)'; c.font = '400 32px ' + FONT; wrap(c, d.text, P, ty + 20, bw, 46, 2); }
     var qs = 200, qx = W - P - qs, qy = 1150;
-    if (d.price != null && !isNaN(d.price)) {
-      if (d.priceLabel) { c.fillStyle = 'rgba(255,240,215,.6)'; c.font = '400 28px ' + FONT; c.fillText(d.priceLabel, P, 1210); }
-      c.fillStyle = '#f5d58a'; c.font = '800 92px ' + FONT; c.fillText(money(d.price), P, 1300);
-    }
+    /* 分享出去的海报不带价格：原来价格的位置放号召语，扫码进店看价格 */
+    c.fillStyle = '#f5d58a'; c.font = '800 60px ' + FONT; wrap(c, t('cta_price', '扫码查看价格'), P, 1290, qx - P - 30, 70, 1);
     c.fillStyle = 'rgba(255,240,215,.55)'; c.font = '400 26px ' + FONT; c.fillText(CFG.tagline || '', P, 1360);
     c.save(); rr(c, qx - 8, qy - 8, qs + 16, qs + 16, 18); c.fillStyle = '#fff'; c.fill(); c.restore();
     drawQR(null, link(d, 'poster'), qs, 10, c, qx, qy);
@@ -300,6 +338,107 @@
     c.fillText(t('scan', '长按识别 · 扫码查看'), qx + qs / 2, qy + qs + 44); c.textAlign = 'left';
     return cv;
   }
+  function frame(c, W, H) {
+    var bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#3d101b'); bg.addColorStop(.55, '#22080f'); bg.addColorStop(1, '#120509');
+    c.fillStyle = bg; c.fillRect(0, 0, W, H);
+    var glow = c.createRadialGradient(W * .8, 120, 10, W * .8, 120, 520); glow.addColorStop(0, 'rgba(255,196,110,.22)'); glow.addColorStop(1, 'rgba(255,196,110,0)');
+    c.fillStyle = glow; c.fillRect(0, 0, W, H);
+    c.textBaseline = 'alphabetic';
+  }
+  function qrBlock(c, d, qx, qy, qs) {
+    c.save(); rr(c, qx - 8, qy - 8, qs + 16, qs + 16, 18); c.fillStyle = '#fff'; c.fill(); c.restore();
+    drawQR(null, link(d, 'poster'), qs, 10, c, qx, qy);
+    c.fillStyle = 'rgba(255,240,215,.7)'; c.font = '400 22px ' + FONT; c.textAlign = 'center';
+    c.fillText(t('scan', '长按识别 · 扫码查看'), qx + qs / 2, qy + qs + 44); c.textAlign = 'left';
+  }
+  function contain(c, im, x, y, w, h) {
+    if (!im) return;
+    var s = Math.min(w / im.width, h / im.height), dw = im.width * s, dh = im.height * s;
+    c.drawImage(im, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  }
+  /* 画一朵烟花：中心向外的放射线 + 末端亮点，颜色从金到粉/蓝 */
+  function burst(c, x, y, r, hue, rays) {
+    c.save(); c.globalCompositeOperation = 'lighter';
+    var g = c.createRadialGradient(x, y, 0, x, y, r * 1.1);
+    g.addColorStop(0, 'hsla(' + hue + ',100%,75%,.35)'); g.addColorStop(1, 'hsla(' + hue + ',100%,60%,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 1.1, 0, Math.PI * 2); c.fill();
+    for (var i = 0; i < rays; i++) {
+      var a = (i / rays) * Math.PI * 2 + (i % 2) * .04, len = r * (.72 + ((i * 37) % 23) / 80);
+      var ex = x + Math.cos(a) * len, ey = y + Math.sin(a) * len;
+      var lg = c.createLinearGradient(x, y, ex, ey);
+      lg.addColorStop(0, 'hsla(' + hue + ',100%,85%,0)'); lg.addColorStop(.55, 'hsla(' + hue + ',100%,70%,.55)'); lg.addColorStop(1, 'hsla(' + (hue + 20) + ',100%,88%,.95)');
+      c.strokeStyle = lg; c.lineWidth = 2.2; c.beginPath(); c.moveTo(x + Math.cos(a) * r * .18, y + Math.sin(a) * r * .18); c.lineTo(ex, ey); c.stroke();
+      c.fillStyle = 'hsla(' + (hue + 30) + ',100%,92%,.95)'; c.beginPath(); c.arc(ex, ey, 3.2, 0, Math.PI * 2); c.fill();
+    }
+    c.restore();
+  }
+  /* 单品：纯吸睛海报。夜空烟花 + 大幅商品图；只有商品名和号召语，不带价格和描述 */
+  function renderHero(d, ims) {
+    var title = plain(d.title), W = 1080, H = 1440, P = 72;
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var c = cv.getContext('2d');
+    var sky = c.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#0b0614'); sky.addColorStop(.5, '#1d0710'); sky.addColorStop(1, '#120509');
+    c.fillStyle = sky; c.fillRect(0, 0, W, H);
+    for (var k = 0; k < 90; k++) { c.fillStyle = 'rgba(255,240,220,' + (.15 + (k % 5) * .1) + ')'; c.fillRect((k * 131) % W, (k * 71) % 760, k % 3 ? 2 : 3, k % 3 ? 2 : 3); }
+    burst(c, 250, 300, 190, 42, 44); burst(c, 830, 230, 160, 330, 40); burst(c, 560, 140, 110, 200, 32); burst(c, 900, 560, 120, 18, 34); burst(c, 150, 640, 100, 280, 30);
+    var im = ims.filter(Boolean)[0];
+    var bx = 110, by = 330, bw = W - 220, bh = 620;
+    var halo = c.createRadialGradient(W / 2, by + bh * .6, 40, W / 2, by + bh * .6, 560); halo.addColorStop(0, 'rgba(255,190,110,.35)'); halo.addColorStop(1, 'rgba(255,190,110,0)');
+    c.fillStyle = halo; c.fillRect(0, by - 100, W, bh + 300);
+    if (im) {
+      /* 卡片贴合商品图比例，不留大片白边 */
+      var pad = 34, sc = Math.min((bw - pad * 2) / im.width, (bh - pad * 2) / im.height);
+      var cw = im.width * sc + pad * 2, ch = im.height * sc + pad * 2, cx = (W - cw) / 2, cy = by + (bh - ch) / 2;
+      c.save(); rr(c, cx, cy, cw, ch, 32); c.fillStyle = 'rgba(255,250,244,.97)'; c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 50; c.shadowOffsetY = 18; c.fill(); c.restore();
+      c.save(); rr(c, cx, cy, cw, ch, 32); c.clip(); c.drawImage(im, cx + pad, cy + pad, cw - pad * 2, ch - pad * 2); c.restore();
+      c.strokeStyle = 'rgba(240,200,120,.75)'; c.lineWidth = 3; rr(c, cx, cy, cw, ch, 32); c.stroke();
+    }
+    c.strokeStyle = 'rgba(240,200,120,.35)'; c.lineWidth = 2; rr(c, 24, 24, W - 48, H - 48, 36); c.stroke();
+    c.textBaseline = 'alphabetic';
+    c.fillStyle = '#f2cf86'; c.font = '700 34px ' + FONT; c.fillText(CFG.shop || '', P, 92);
+    c.fillStyle = 'rgba(255,240,215,.75)'; c.font = '400 26px ' + FONT; c.textAlign = 'right'; c.fillText(t('hero_tag', '实拍燃放 · 扫码看视频'), W - P, 92); c.textAlign = 'left';
+    var qs = 200, qx = W - P - qs, qy = 1150;
+    c.fillStyle = '#fff'; c.font = '800 66px ' + FONT;
+    var n = wrap(c, title, P, 1070, qx - P - 30, 80, 2);
+    c.fillStyle = '#f5d58a'; c.font = '700 36px ' + FONT;
+    wrap(c, t('cta_product', '扫码看实拍燃放 · 查看价格'), P, 1070 + n * 80 + 34, qx - P - 30, 48, 2);
+    c.fillStyle = 'rgba(255,240,215,.55)'; c.font = '400 26px ' + FONT; c.fillText(CFG.tagline || '', P, 1360);
+    qrBlock(c, d, qx, qy, qs);
+    return cv;
+  }
+  /* 清单（购物车 / 订单）：每件一行缩略图 + 名称 + 规格 + 数量，不带价格；最多 10 行 */
+  function renderList(d, ims) {
+    var W = 1080, P = 72, RH = 132, MAX = 10;
+    var items = d.items.slice(0, MAX), more = d.items.length - items.length;
+    var HEAD = 300, FOOT = 400, H = HEAD + items.length * RH + (more > 0 ? 70 : 0) + FOOT;
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var c = cv.getContext('2d');
+    frame(c, W, H);
+    c.strokeStyle = 'rgba(240,200,120,.35)'; c.lineWidth = 2; rr(c, 24, 24, W - 48, H - 48, 36); c.stroke();
+    c.fillStyle = '#f2cf86'; c.font = '700 34px ' + FONT; c.fillText(CFG.shop || '', P, 92);
+    if (CFG.kicker) { c.fillStyle = 'rgba(255,240,215,.6)'; c.font = '400 26px ' + FONT; c.textAlign = 'right'; c.fillText(CFG.kicker, W - P, 92); c.textAlign = 'left'; }
+    c.fillStyle = '#fff'; c.font = '800 60px ' + FONT; wrap(c, plain(d.title), P, 196, W - P * 2, 72, 1);
+    c.fillStyle = 'rgba(255,240,225,.7)'; c.font = '400 30px ' + FONT;
+    c.fillText(t('list_count', '共 [n] 件').replace('[n]', d.count) + (d.items.length > 1 ? ' · ' + d.items.length + ' ' + t('list_kinds', '款') : ''), P, 252);
+    var y = HEAD, ts = 104;
+    items.forEach(function (it, k) {
+      c.fillStyle = k % 2 ? 'rgba(255,255,255,.03)' : 'rgba(255,255,255,.06)'; rr(c, P - 16, y, W - P * 2 + 32, RH - 12, 22); c.fill();
+      var tx = P, ty = y + (RH - 12 - ts) / 2;
+      c.save(); rr(c, tx, ty, ts, ts, 16); c.fillStyle = '#f4efe8'; c.fill(); c.clip(); contain(c, ims[k], tx + 6, ty + 6, ts - 12, ts - 12); c.restore();
+      var nx = tx + ts + 28, nw = W - P - nx - 130;
+      c.fillStyle = '#fff'; c.font = '600 36px ' + FONT; wrap(c, plain(it.ti), nx, y + (it.v ? 54 : 74), nw, 44, 1);
+      if (it.v) { c.fillStyle = 'rgba(255,240,225,.6)'; c.font = '400 26px ' + FONT; wrap(c, plain(it.v), nx, y + 94, nw, 32, 1); }
+      c.fillStyle = '#f5d58a'; c.font = '800 44px ' + FONT; c.textAlign = 'right'; c.fillText('×' + it.q, W - P, y + 76); c.textAlign = 'left';
+      y += RH;
+    });
+    if (more > 0) { c.fillStyle = 'rgba(255,240,225,.7)'; c.font = '400 30px ' + FONT; c.textAlign = 'center'; c.fillText(t('list_more', '…还有 [n] 款，扫码查看完整清单').replace('[n]', more), W / 2, y + 44); c.textAlign = 'left'; y += 70; }
+    var qs = 220, qx = W - P - qs, qy = y + 60;
+    c.fillStyle = '#f5d58a'; c.font = '800 54px ' + FONT; wrap(c, t('cta_list', '扫码查看价格 · 一键下单'), P, qy + 80, qx - P - 30, 66, 2);
+    c.fillStyle = 'rgba(255,240,215,.55)'; c.font = '400 26px ' + FONT; c.fillText(CFG.tagline || '', P, qy + 210);
+    qrBlock(c, d, qx, qy, qs);
+    return cv;
+  }
+  function draw(d, ims) { return d.items ? renderList(d, ims) : d.type === 'product' ? renderHero(d, ims) : render(d, ims); }
   function poster(d) {
     if (!pv) {
       pv = mkDlg('omp');
@@ -311,10 +450,11 @@
     pv.querySelector('.omp__tip').textContent = '';
     pv.querySelector('.omp__acts').innerHTML = '';
     openDlg(pv);
-    return Promise.all([loadQR()].concat(d.imgs.map(loadImg))).then(function (res) {
-      var ims = res.slice(1), cv = render(d, ims), url;
+    var srcs = d.items ? d.items.slice(0, 10).map(function (i) { return i.img ? i.img + (i.img.indexOf('?') > -1 ? '&' : '?') + 'width=240' : ''; }) : d.imgs;
+    return Promise.all([loadQR()].concat(srcs.map(loadImg))).then(function (res) {
+      var ims = res.slice(1), cv = draw(d, ims), url;
       try { url = cv.toDataURL('image/jpeg', .9); }
-      catch (e) { cv = render(d, []); url = cv.toDataURL('image/jpeg', .9); }
+      catch (e) { cv = draw(d, []); url = cv.toDataURL('image/jpeg', .9); }
       var img = new Image(); img.src = url; img.alt = d.title; img.className = 'omp__img';
       stage.innerHTML = ''; stage.appendChild(img);
       var tip = pv.querySelector('.omp__tip'), acts = pv.querySelector('.omp__acts');
@@ -349,6 +489,9 @@
         btn.removeAttribute('aria-busy');
         if (d) openSheet(d); else toast(t('cart_empty', '购物车还是空的'));
       }, function () { btn.removeAttribute('aria-busy'); toast(t('net', '网络不太好，请重试')); });
+    } else if (btn.getAttribute('data-om-share') === 'order') {
+      var od = fromOrder(btn);
+      if (od) openSheet(od);
     } else openSheet(fromBtn(btn));
   }, true);
 

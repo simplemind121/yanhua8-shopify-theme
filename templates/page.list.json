@@ -1,0 +1,6 @@
+{
+  "sections": {
+    "main": { "type": "om-list", "settings": {} }
+  },
+  "order": ["main"]
+}
