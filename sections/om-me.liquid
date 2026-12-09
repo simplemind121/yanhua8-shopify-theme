@@ -1,0 +1,226 @@
+{%- comment -%}
+  「我的」页面：/pages/me?view=me（页面模板 page.me；底部导航自动带 ?view=me，页面在后台选不选 me 模板都能显示）。
+  - 已登录：直接列出 customer.orders（服务器渲染）。
+  - 未登录：列出这台手机上的下单记录（localStorage omOrders，由后台「客户事件」里的自定义像素在下单完成时写入，代码见 tools/pixels/）。
+  - 订单详情展开、复制订单编号、再来一单、微信客服、邮箱登录入口。
+{%- endcomment -%}
+{{ 'order-menu.css' | asset_url | stylesheet_tag }}
+{{ 'om-me.css' | asset_url | stylesheet_tag }}
+{%- render 'om-num-font' -%}
+{%- assign s = section.settings -%}
+<div class="om om-cartpage om-me color-{{ s.color_scheme }}" data-om-me
+  data-money="{{ shop.money_format | strip_html | escape }}"
+  data-label-items="{{ s.label_items | escape }}"
+  data-label-total="{{ s.label_total | escape }}"
+  data-label-no="{{ s.label_no | escape }}"
+  data-label-copy="{{ s.label_copy | escape }}"
+  data-label-copied="{{ s.label_copied | escape }}"
+  data-label-again="{{ s.label_again | escape }}"
+  data-label-placed="{{ s.label_placed | escape }}"
+  data-label-ask="{{ s.label_ask | escape }}"
+  data-label-again-fail="{{ s.label_again_fail | escape }}"
+  data-kf="{{ s.kf_link | escape }}"
+  data-cart="{{ routes.cart_url }}">
+  <div class="om-cp">
+    <div class="om-cp__head">
+      <h1 class="om-cp__title">{{ s.title | escape }}</h1>
+      {%- if customer -%}<a class="om-link" href="{{ routes.account_logout_url }}">{{ s.label_logout | escape }}</a>{%- endif -%}
+    </div>
+
+    <div class="om-me__hello">
+      <span class="om-me__avatar" aria-hidden="true">{%- render 'om-icon', icon: 'user' -%}</span>
+      <div>
+        <p class="om-me__hi">{%- if customer -%}{{ s.hello_in | replace: '[name]', customer.first_name | default: customer.email | escape }}{%- else -%}{{ s.hello | escape }}{%- endif -%}</p>
+        <p class="om-me__sub">{%- if customer -%}{{ customer.email | escape }}{%- else -%}{{ s.hello_sub | escape }}{%- endif -%}</p>
+      </div>
+    </div>
+
+    <h2 class="om-me__h">{{ s.orders_title | escape }}</h2>
+    <div class="om-me__orders" data-me-orders>
+      {%- if customer -%}
+        {%- for order in customer.orders limit: 20 -%}
+          <details class="om-me__order" data-me-oid="{{ order.id }}">
+            <summary>
+              <span class="om-me__row">
+                <span class="om-me__date">{{ order.created_at | date: '%Y-%m-%d %H:%M' }}</span>
+                <span class="om-me__state">{{ order.fulfillment_status_label | default: order.financial_status_label }}</span>
+              </span>
+              <span class="om-me__thumbs">
+                {%- for li in order.line_items limit: 4 -%}
+                  <span class="om-me__thumb">{%- if li.image -%}{{ li.image | image_url: width: 160 | image_tag: loading: 'lazy', alt: '' }}{%- endif -%}</span>
+                {%- endfor -%}
+                {%- if order.line_items.size > 4 -%}<span class="om-me__more">+{{ order.line_items.size | minus: 4 }}</span>{%- endif -%}
+              </span>
+              <span class="om-me__row">
+                <span class="om-me__cnt">{{ s.label_items | replace: '[n]', order.item_count }}</span>
+                <span class="om-me__sum">{{ s.label_total | escape }} <b class="om-price">{{ order.total_price | money }}</b></span>
+              </span>
+            </summary>
+            <ul class="om-me__lines" role="list">
+              {%- for li in order.line_items -%}
+                <li><a href="{{ routes.root_url }}?om_p={{ li.product.handle }}">{{ li.product.title | default: li.title }}</a>{%- unless li.product.has_only_default_variant -%}<small>{{ li.variant.title }}</small>{%- endunless -%}<span>×{{ li.quantity }}</span><b class="om-price">{{ li.final_line_price | money }}</b></li>
+              {%- endfor -%}
+            </ul>
+            <div class="om-me__foot">
+              <span class="om-me__no">{{ s.label_no | escape }} {{ order.name }}</span>
+              <a class="om-me__act" href="{{ order.customer_url }}">{{ s.label_detail | escape }}</a>
+            </div>
+          </details>
+        {%- endfor -%}
+      {%- endif -%}
+    </div>
+
+    <div class="om-cp__empty om-me__empty" data-me-empty{% if customer and customer.orders_count > 0 %} hidden{% endif %}>
+      <span class="om-cp__empty-icon">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg>
+      </span>
+      <p class="om-cp__empty-title">{{ s.empty_title | escape }}</p>
+      {%- if s.empty_text != blank -%}<p class="om-cp__empty-text">{{ s.empty_text | escape }}</p>{%- endif -%}
+      <a class="om-btn" href="{{ routes.root_url }}" data-om-replace>{{ s.empty_button | escape }}</a>
+    </div>
+
+    <div class="om-cp__card om-me__menu">
+      {%- if s.kf_link != blank -%}
+        <a class="om-me__item" href="{{ s.kf_link }}" target="_blank" rel="noopener">
+          <span class="om-me__ic om-me__ic--kf" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h.01M12 10h.01M16 10h.01"/></svg></span>
+          <span class="om-me__tx"><b>{{ s.kf_title | escape }}</b><small>{{ s.kf_text | escape }}</small></span>
+          <span class="om-me__go" aria-hidden="true">›</span>
+        </a>
+      {%- endif -%}
+      {%- if customer -%}
+        <a class="om-me__item" href="{{ routes.account_url }}">
+          <span class="om-me__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/></svg></span>
+          <span class="om-me__tx"><b>{{ s.acct_title_in | escape }}</b><small>{{ s.acct_text_in | escape }}</small></span>
+          <span class="om-me__go" aria-hidden="true">›</span>
+        </a>
+      {%- else -%}
+        <a class="om-me__item" href="{{ routes.account_login_url }}">
+          <span class="om-me__ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/></svg></span>
+          <span class="om-me__tx"><b>{{ s.acct_title | escape }}</b><small>{{ s.acct_text | escape }}</small></span>
+          <span class="om-me__go" aria-hidden="true">›</span>
+        </a>
+      {%- endif -%}
+    </div>
+
+    {%- if s.fine_print != blank -%}<p class="om-me__fine">{{ s.fine_print | escape }}</p>{%- endif -%}
+  </div>
+</div>
+
+<script>
+(function () {
+  var root = document.querySelector('[data-om-me]');
+  if (!root || root.__bound) return;
+  root.__bound = true;
+  var d = root.dataset, box = root.querySelector('[data-me-orders]'), empty = root.querySelector('[data-me-empty]');
+  var list = [];
+  try { list = JSON.parse(localStorage.getItem('omOrders') || '[]') || []; } catch (e) { list = []; }
+  if (!Array.isArray(list)) list = [];
+  var seen = {};
+  box.querySelectorAll('[data-me-oid]').forEach(function (el) { seen[el.getAttribute('data-me-oid')] = 1; });
+  list = list.filter(function (o) { return o && o.id && !seen[o.id]; });
+  if (!list.length) return;
+
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function money(n) {
+    n = Number(n) || 0;
+    var f = d.money || '¥{' + '{amount}}';
+    var two = n.toFixed(2).split('.'), int = two[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return f.replace(/\{\{\s*(\w+)\s*\}\}/, function (m, k) {
+      if (k === 'amount_no_decimals') return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      if (k === 'amount_with_comma_separator') return two[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + two[1];
+      return int + '.' + two[1];
+    });
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function when(t) { var x = new Date(t); if (isNaN(x)) return ''; return x.getFullYear() + '-' + pad(x.getMonth() + 1) + '-' + pad(x.getDate()) + ' ' + pad(x.getHours()) + ':' + pad(x.getMinutes()); }
+  function img(src) {
+    if (!src) return '';
+    if (src.indexOf('//') === 0) src = 'https:' + src;
+    try { var u = new URL(src, location.href); if (/cdn\.shopify|\/cdn\/shop\//.test(u.href)) u.searchParams.set('width', '160'); return u.href; } catch (e) { return src; }
+  }
+  function handle(url) { var m = /\/products\/([^/?#]+)/.exec(url || ''); return m ? m[1] : ''; }
+
+  var html = list.map(function (o) {
+    var items = o.items || [], n = 0;
+    items.forEach(function (it) { n += Number(it.q) || 0; });
+    var thumbs = items.slice(0, 4).map(function (it) { return '<span class="om-me__thumb">' + (it.img ? '<img src="' + esc(img(it.img)) + '" alt="" loading="lazy">' : '') + '</span>'; }).join('');
+    if (items.length > 4) thumbs += '<span class="om-me__more">+' + (items.length - 4) + '</span>';
+    var lines = items.map(function (it) {
+      var h = handle(it.u), name = esc(it.ti);
+      return '<li>' + (h ? '<a href="/?om_p=' + encodeURIComponent(decodeURIComponent(h)) + '">' + name + '</a>' : '<span class="om-me__nm">' + name + '</span>') +
+        (it.v && it.v !== 'Default Title' ? '<small>' + esc(it.v) + '</small>' : '') +
+        '<span>×' + esc(it.q) + '</span><b class="om-price">' + money(it.p) + '</b></li>';
+    }).join('');
+    var canAgain = items.some(function (it) { return it.vid; });
+    return '<details class="om-me__order" data-me-local="' + esc(o.id) + '"><summary>' +
+      '<span class="om-me__row"><span class="om-me__date">' + when(o.t) + '</span><span class="om-me__state">' + esc(d.labelPlaced) + '</span></span>' +
+      '<span class="om-me__thumbs">' + thumbs + '</span>' +
+      '<span class="om-me__row"><span class="om-me__cnt">' + esc((d.labelItems || '').replace('[n]', n)) + '</span><span class="om-me__sum">' + esc(d.labelTotal) + ' <b class="om-price">' + money(o.total) + '</b></span></span>' +
+      '</summary><ul class="om-me__lines" role="list">' + lines + '</ul>' +
+      '<div class="om-me__foot"><button type="button" class="om-me__no" data-me-copy="' + esc(o.id) + '">' + esc(d.labelNo) + ' ' + esc(o.id) + ' <em>' + esc(d.labelCopy) + '</em></button>' +
+      (d.kf ? '<a class="om-me__act" href="' + esc(d.kf) + '" target="_blank" rel="noopener">' + esc(d.labelAsk) + '</a>' : '') +
+      (canAgain ? '<button type="button" class="om-me__act om-me__act--main" data-me-again="' + esc(o.id) + '">' + esc(d.labelAgain) + '</button>' : '') +
+      '</div></details>';
+  }).join('');
+  box.insertAdjacentHTML('beforeend', html);
+  if (empty) empty.hidden = true;
+
+  root.addEventListener('click', function (e) {
+    var c = e.target.closest('[data-me-copy]');
+    if (c) {
+      var id = c.getAttribute('data-me-copy'), em = c.querySelector('em');
+      var done = function () { if (em) { em.textContent = d.labelCopied; setTimeout(function () { em.textContent = d.labelCopy; }, 1600); } };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(id).then(done, function () { fallback(id); done(); });
+      else { fallback(id); done(); }
+      return;
+    }
+    var a = e.target.closest('[data-me-again]');
+    if (a) {
+      var o = list.filter(function (x) { return String(x.id) === a.getAttribute('data-me-again'); })[0];
+      if (!o) return;
+      var items = (o.items || []).filter(function (it) { return it.vid; }).map(function (it) { return { id: Number(it.vid), quantity: Number(it.q) || 1 }; });
+      a.disabled = true;
+      fetch('/cart/add.js', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ items: items }) })
+        .then(function (r) { if (!r.ok) throw r; location.href = d.cart || '/cart'; })
+        .catch(function () { a.disabled = false; alert(d.labelAgainFail); });
+    }
+  });
+  function fallback(t) { var x = document.createElement('textarea'); x.value = t; x.setAttribute('readonly', ''); x.style.position = 'fixed'; x.style.opacity = '0'; document.body.appendChild(x); x.select(); try { document.execCommand('copy'); } catch (e) {} x.remove(); }
+})();
+</script>
+
+{% schema %}
+{
+  "name": "我的（订单）",
+  "settings": [
+    { "type": "color_scheme", "id": "color_scheme", "label": "配色", "default": "scheme-1" },
+    { "type": "text", "id": "title", "label": "标题", "default": "我的" },
+    { "type": "text", "id": "hello", "label": "未登录问候", "default": "欢迎来到大胖虎星舰" },
+    { "type": "text", "id": "hello_sub", "label": "未登录副标题", "default": "在这台手机上下的单，会自动显示在下面" },
+    { "type": "text", "id": "hello_in", "label": "已登录问候", "info": "[name] 会替换成顾客名字", "default": "你好，[name]" },
+    { "type": "text", "id": "orders_title", "label": "订单标题", "default": "我的订单" },
+    { "type": "text", "id": "label_items", "label": "件数", "info": "[n] 会替换成件数", "default": "共 [n] 件" },
+    { "type": "text", "id": "label_total", "label": "合计", "default": "合计" },
+    { "type": "text", "id": "label_placed", "label": "本机订单状态", "default": "已下单" },
+    { "type": "text", "id": "label_no", "label": "订单编号", "default": "订单编号" },
+    { "type": "text", "id": "label_copy", "label": "复制", "default": "复制" },
+    { "type": "text", "id": "label_copied", "label": "已复制", "default": "已复制" },
+    { "type": "text", "id": "label_again", "label": "再来一单", "default": "再来一单" },
+    { "type": "text", "id": "label_again_fail", "label": "再来一单失败提示", "default": "部分商品已下架或缺货，请回首页挑选" },
+    { "type": "text", "id": "label_ask", "label": "问客服", "default": "问客服" },
+    { "type": "text", "id": "label_detail", "label": "已登录：订单详情", "default": "物流详情" },
+    { "type": "text", "id": "empty_title", "label": "没有订单：标题", "default": "这台手机还没有订单" },
+    { "type": "text", "id": "empty_text", "label": "没有订单：说明", "default": "下单后会自动出现在这里，不用注册" },
+    { "type": "text", "id": "empty_button", "label": "没有订单：按钮", "default": "去点单" },
+    { "type": "url", "id": "kf_link", "label": "微信客服链接" },
+    { "type": "text", "id": "kf_title", "label": "客服标题", "default": "微信客服" },
+    { "type": "text", "id": "kf_text", "label": "客服说明", "default": "查物流、改地址、售后，报订单编号即可" },
+    { "type": "text", "id": "acct_title", "label": "邮箱登录标题", "default": "邮箱登录" },
+    { "type": "text", "id": "acct_text", "label": "邮箱登录说明", "default": "换了手机？用下单邮箱查看全部订单和物流" },
+    { "type": "text", "id": "acct_title_in", "label": "已登录：账户标题", "default": "账户与物流" },
+    { "type": "text", "id": "acct_text_in", "label": "已登录：账户说明", "default": "查看物流进度、收货地址" },
+    { "type": "text", "id": "label_logout", "label": "退出登录", "default": "退出" },
+    { "type": "text", "id": "fine_print", "label": "底部说明", "default": "订单记录保存在这台手机的微信里；清理缓存或换手机后，可用邮箱登录或找客服查询。" }
+  ]
+}
+{% endschema %}

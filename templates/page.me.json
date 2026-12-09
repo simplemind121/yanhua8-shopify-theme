@@ -1,0 +1,11 @@
+{
+  "sections": {
+    "main": {
+      "type": "om-me",
+      "settings": {
+        "kf_link": "https://work.weixin.qq.com/kfid/kfc56ce604c91dfb330"
+      }
+    }
+  },
+  "order": ["main"]
+}
