@@ -115,6 +115,7 @@
 <script type="application/json" id="om-share-page">
 {
   "root": {{ routes.root_url | json }},
+  "ref": {% if customer %}{{ customer.id | append: 'yh8ref' | md5 | slice: 0, 6 | json }}{% else %}""{% endif %},
   "qr": {{ 'om-qr.js' | asset_url | json }},
   "list_url": {{ list_url | json }},
   "shop": {{ settings.share_poster_brand | default: shop.name | json }},

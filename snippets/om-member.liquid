@@ -183,6 +183,9 @@
           {%- if rs == blank -%}<p class="om-mb__tiny">{{ s.ref_stats_note | escape }}</p>{%- endif -%}
         </div>
       </div>
+      {%- capture inv_imgs -%}{%- for p in collections.all.products limit: 3 -%}{%- if p.featured_image -%}{{ p.featured_image | image_url: width: 720 }}|{%- endif -%}{%- endfor -%}{%- endcapture -%}
+      {%- render 'om-share-btn', cls: 'om-ref__share', label: '分享给好友 · 生成邀请海报', url: ref_url, type: 'invite', title: '送你一张 ¥10 烟花新人券', text: '大胖虎星舰 · 扫码进店注册就能领，过年烟花一站配齐', imgs: inv_imgs, cta: '扫码领 ¥10 新人券' -%}
+      <p class="om-mb__tiny om-ref__tip">也可以长按上面的二维码，保存图片或直接转发给朋友</p>
     </section>
 
     <a class="om-cp__card om-mb__card om-addr" href="{{ routes.account_addresses_url }}">
@@ -224,7 +227,7 @@
   var qr = root.querySelector('[data-mb-qr]');
   var drawQR = function () {
     if (!qr || qr.firstChild || typeof qrcode !== 'function') return;
-    try { var q = qrcode(0, 'M'); q.addData(qr.getAttribute('data-mb-qr')); q.make(); qr.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) {}
+    try { var q = qrcode(0, 'M'); q.addData(qr.getAttribute('data-mb-qr')); q.make(); var im = new Image(); im.alt = '推广二维码'; im.src = q.createDataURL(8, 0); qr.appendChild(im); } catch (e) {}
   };
   if (qr) { drawQR(); window.addEventListener('load', drawQR); }
   // 规则弹层

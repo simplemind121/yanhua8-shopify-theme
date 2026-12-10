@@ -31,6 +31,8 @@
     u.searchParams.set('utm_source', 'share');
     u.searchParams.set('utm_medium', medium);
     u.searchParams.set('utm_campaign', d.type || 'page');
+    /* 登录客户分享出去的链接都带上自己的推广码（别人带来的 ref 不覆盖） */
+    if (CFG.ref && !u.searchParams.get('ref')) u.searchParams.set('ref', CFG.ref);
     /* 清单链接里的 : 和 , 不转义，链接更短，海报上的二维码不会太密 */
     return u.toString().replace(/%3A/gi, ':').replace(/%2C/gi, ',');
   }
@@ -109,7 +111,8 @@
       text: ds.text || p.text || '',
       imgs: imgs.filter(Boolean).slice(0, 3),
       price: ds.price !== undefined && ds.price !== '' ? Number(ds.price) : (p.price != null ? p.price : null),
-      priceLabel: ds.priceLabel || p.price_label || ''
+      priceLabel: ds.priceLabel || p.price_label || '',
+      cta: ds.cta || ''
     };
   }
   function fromCart() {
@@ -303,7 +306,7 @@
   var EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\uFE0F\u200D]/gu;
   function plain(s) { try { return String(s || '').replace(EMOJI, ' ').replace(/\s+/g, ' ').trim(); } catch (e) { return String(s || ''); } }
   function render(d, ims) {
-    d = { title: plain(d.title), text: plain(d.text), price: d.price, priceLabel: d.priceLabel, type: d.type, url: d.url };
+    d = { title: plain(d.title), text: plain(d.text), price: d.price, priceLabel: d.priceLabel, type: d.type, url: d.url, cta: plain(d.cta) };
     var W = 1080, H = 1440, P = 72;
     var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     var c = cv.getContext('2d');
@@ -330,7 +333,7 @@
     if (d.text) { c.fillStyle = 'rgba(255,240,225,.72)'; c.font = '400 32px ' + FONT; wrap(c, d.text, P, ty + 20, bw, 46, 2); }
     var qs = 200, qx = W - P - qs, qy = 1150;
     /* 分享出去的海报不带价格：原来价格的位置放号召语，扫码进店看价格 */
-    c.fillStyle = '#f5d58a'; c.font = '800 60px ' + FONT; wrap(c, t('cta_price', '扫码查看价格'), P, 1290, qx - P - 30, 70, 1);
+    c.fillStyle = '#f5d58a'; c.font = '800 60px ' + FONT; wrap(c, d.cta || t('cta_price', '扫码查看价格'), P, 1290, qx - P - 30, 70, 1);
     c.fillStyle = 'rgba(255,240,215,.55)'; c.font = '400 26px ' + FONT; c.fillText(CFG.tagline || '', P, 1360);
     c.save(); rr(c, qx - 8, qy - 8, qs + 16, qs + 16, 18); c.fillStyle = '#fff'; c.fill(); c.restore();
     drawQR(null, link(d, 'poster'), qs, 10, c, qx, qy);

@@ -12,7 +12,8 @@
   {%- if imgs != blank %} data-imgs="{{ imgs | escape }}"{% endif -%}
   {%- if price != blank %} data-price="{{ price }}"{% endif -%}
   {%- if price_label != blank %} data-price-label="{{ price_label | escape }}"{% endif -%}
-  {%- if type != blank %} data-type="{{ type }}"{% endif %}
+  {%- if type != blank %} data-type="{{ type }}"{% endif -%}
+  {%- if cta != blank %} data-cta="{{ cta | escape }}"{% endif %}
   aria-label="{{ label | default: settings.share_label | default: '分享' | escape }}">
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="18" cy="5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="6" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="18" cy="19" r="2.6" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>
   {%- if label != blank -%}<span>{{ label | escape }}</span>{%- endif -%}
