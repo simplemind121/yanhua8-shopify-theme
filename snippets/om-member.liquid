@@ -184,7 +184,7 @@
         </div>
       </div>
       {%- capture inv_imgs -%}{%- for p in collections.all.products limit: 3 -%}{%- if p.featured_image -%}{{ p.featured_image | image_url: width: 720 }}|{%- endif -%}{%- endfor -%}{%- endcapture -%}
-      {%- render 'om-share-btn', cls: 'om-ref__share', label: '分享给好友 · 生成邀请海报', url: ref_url, type: 'invite', title: '送你一张 ¥10 烟花新人券', text: '大胖虎星舰 · 扫码进店注册就能领，过年烟花一站配齐', imgs: inv_imgs, cta: '扫码领 ¥10 新人券' -%}
+      {%- render 'om-share-btn', cls: 'om-ref__share', label: '分享给好友 · 生成邀请海报', url: ref_url, type: 'invite', title: '送你一张 ¥88 无门槛烟花券', text: '大胖虎星舰 · 扫码进店注册就能领，过年烟花一站配齐', imgs: inv_imgs, cta: '扫码领 ¥88 无门槛消费券' -%}
       <p class="om-mb__tiny om-ref__tip">也可以长按上面的二维码，保存图片或直接转发给朋友</p>
     </section>
 
