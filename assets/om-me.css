@@ -134,3 +134,12 @@
 .om-ref .om-ref__share { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 48px; margin-top: 14px; padding: 0 16px; border: 0; border-radius: 999px; background: #07c160; color: #fff; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; box-shadow: 0 8px 20px -10px rgba(7,193,96,.8); }
 .om-ref .om-ref__share svg { width: 20px; height: 20px; }
 .om-ref__tip { text-align: center; }
+
+/* 我的优惠券 */
+.om-cpn__row { display:flex; align-items:center; gap:12px; margin-top:12px; padding:12px 14px; border-radius:14px; background:linear-gradient(100deg, rgba(245,213,138,.16), rgba(245,213,138,.05)); border:1px dashed rgba(245,213,138,.45); }
+.om-cpn__amt { flex:none; min-width:64px; color:#f5d58a; font-size:30px; font-weight:800; line-height:1; }
+.om-cpn__amt small { font-size:15px; margin-right:1px; }
+.om-cpn__tx { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.om-cpn__tx b { font-size:15px; }
+.om-cpn__tx small { font-size:12px; opacity:.7; }
+.om-cpn__go { flex:none; padding:7px 14px; border-radius:999px; background:#f5d58a; color:#2a1208; font-size:13px; font-weight:800; text-decoration:none; }

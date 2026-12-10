@@ -2,6 +2,7 @@
   推广码记录：打开带 ?ref=<码> 的链接时记在这台手机上（首次来源，30 天），并写进购物车属性 ref，
   下单后出现在订单「附加详情」里，产品台据此绑定邀请关系、发券。自己的码不记。
   不改任何交互；购物车里已经是这个码就不再请求。
+  方案 A：同时把主题设置里的新人券码（settings.ref_coupon_code）带进结算（/discount/码），老客户不带。
 {%- endcomment -%}
 {%- liquid
   assign my_ref = ''
@@ -17,8 +18,20 @@
     if (r && (!r.c || now - r.t > D)) r = null;
     var m = location.search.match(/[?&]ref=([a-z0-9]{4,12})(?:&|$)/i);
     if (m && !r) { var c = m[1].toLowerCase(); if (c !== me) { r = { c: c, t: now }; localStorage.setItem(K, JSON.stringify(r)); } }
-    if (!r || r.c === me || {{ cart.attributes.ref | json }} === r.c) return;
-    fetch('/cart/update.js', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ attributes: { ref: r.c } }) });
+    if (!r || r.c === me) return;
+    /* 方案 A：从推广链接来的新客，结算自动带上新人券码（主题设置「分享 → 邀请新人券码」，留空不带）；每条推广记录只带一次。
+       两个请求都会改购物车，先后排队，同时发会互相覆盖。 */
+    var cp = {{ settings.ref_coupon_code | json }}, old = {% if customer and customer.orders_count > 0 %}true{% else %}false{% endif %};
+    var go = Promise.resolve();
+    if (cp && !old && r.d !== cp) {
+      go = fetch('/discount/' + encodeURIComponent(cp) + '?redirect=%2Fcart.js', { credentials: 'same-origin' }).then(function () {
+        r.d = cp; localStorage.setItem(K, JSON.stringify(r));
+      }).catch(function () {});
+    }
+    if ({{ cart.attributes.ref | json }} === r.c) return;
+    go.then(function () {
+      return fetch('/cart/update.js', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ attributes: { ref: r.c } }) });
+    }).catch(function () {});
   } catch (e) {}
 })();
 </script>

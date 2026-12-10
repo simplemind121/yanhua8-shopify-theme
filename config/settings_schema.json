@@ -1579,6 +1579,29 @@
         "id": "share_cta_price",
         "label": "其他海报号召语（替代价格位置）",
         "default": "扫码查看价格"
+      },
+      {
+        "type": "header",
+        "content": "邀请新人券"
+      },
+      {
+        "type": "text",
+        "id": "ref_coupon_code",
+        "label": "邀请新人券码",
+        "default": "XINREN88",
+        "info": "朋友从推广链接进店，结算时自动带上这个折扣码；留空就不带。码要先在 Shopify 后台「折扣」里建好（限新客户、每人一次）。"
+      },
+      {
+        "type": "number",
+        "id": "ref_coupon_amount",
+        "label": "券面金额（元，只用于显示）",
+        "default": 88
+      },
+      {
+        "type": "text",
+        "id": "ref_coupon_title",
+        "label": "券名称（只用于显示）",
+        "default": "新人无门槛消费券"
       }
     ]
   }

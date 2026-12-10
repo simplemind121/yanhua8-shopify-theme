@@ -147,6 +147,58 @@
     </section>
   {%- endif -%}
 
+  {%- comment -%}
+    我的优惠券：
+    ① 方案 A：从推广链接进店（购物车属性 ref）、还没下过单 → 显示主题设置里的新人券码（默认 XINREN88），结算自动带上（om-ref.liquid）。
+    ② 方案 B：产品台写入客户元字段 loyalty.coupons（JSON 数组，格式见 docs/会员推广-产品台对接.md），这里列出未用、未过期的券。
+  {%- endcomment -%}
+  {%- liquid
+    assign cp_new = false
+    if settings.ref_coupon_code != blank and cart.attributes.ref != blank
+      if customer == nil or n_orders == 0
+        assign cp_new = true
+      endif
+    endif
+    assign today = 'now' | date: '%Y-%m-%d'
+    assign cp_list = nil
+    assign cp_n = 0
+    if customer
+      assign cp_list = customer.metafields.loyalty.coupons.value
+      for c in cp_list
+        if c.used != true and c.code != blank
+          if c.expires == blank or c.expires >= today
+            assign cp_n = cp_n | plus: 1
+          endif
+        endif
+      endfor
+    endif
+  -%}
+  {%- if cp_new or cp_n > 0 -%}
+    <section class="om-cp__card om-mb__card om-cpn" aria-label="我的优惠券">
+      <div class="om-mb__head"><h2 class="om-mb__h">我的优惠券</h2></div>
+      {%- if cp_new -%}
+        <div class="om-cpn__row">
+          <b class="om-cpn__amt"><small>¥</small>{{ settings.ref_coupon_amount | default: 88 }}</b>
+          <span class="om-cpn__tx"><b>{{ settings.ref_coupon_title | default: '新人无门槛消费券' }}</b><small>{%- if customer -%}首单结算时自动抵扣{%- else -%}注册登录后，首单结算自动抵扣{%- endif -%}</small></span>
+          {%- if customer -%}
+            <a class="om-cpn__go" href="/discount/{{ settings.ref_coupon_code | url_encode }}?redirect=/cart">去使用</a>
+          {%- else -%}
+            <a class="om-cpn__go" href="{{ routes.account_login_url }}">去注册</a>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+      {%- for c in cp_list -%}
+        {%- if c.used != true and c.code != blank -%}{%- if c.expires == blank or c.expires >= today -%}
+          <div class="om-cpn__row">
+            <b class="om-cpn__amt"><small>¥</small>{{ c.amount }}</b>
+            <span class="om-cpn__tx"><b>{{ c.title | default: '优惠券' | escape }}</b><small>{%- if c.min and c.min > 0 -%}满 ¥{{ c.min }} 可用{%- else -%}无门槛{%- endif -%}{%- if c.expires != blank -%} · {{ c.expires | escape }} 到期{%- endif -%}</small></span>
+            <a class="om-cpn__go" href="/discount/{{ c.code | url_encode }}?redirect=/cart">去使用</a>
+          </div>
+        {%- endif -%}{%- endif -%}
+      {%- endfor -%}
+    </section>
+  {%- endif -%}
+
   <div class="om-tiers" data-mb-tiers>
     {%- for i in (0..3) -%}
       <article class="om-tier om-mc--lv{{ i }}{% if customer and i == lv %} is-on{% endif %}">
