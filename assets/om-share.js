@@ -112,7 +112,9 @@
       imgs: imgs.filter(Boolean).slice(0, 3),
       price: ds.price !== undefined && ds.price !== '' ? Number(ds.price) : (p.price != null ? p.price : null),
       priceLabel: ds.priceLabel || p.price_label || '',
-      cta: ds.cta || ''
+      cta: ds.cta || '',
+      kicker: ds.kicker || '',
+      tagline: ds.tagline || ''
     };
   }
   function fromCart() {
@@ -306,7 +308,7 @@
   var EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\uFE0F\u200D]/gu;
   function plain(s) { try { return String(s || '').replace(EMOJI, ' ').replace(/\s+/g, ' ').trim(); } catch (e) { return String(s || ''); } }
   function render(d, ims) {
-    d = { title: plain(d.title), text: plain(d.text), price: d.price, priceLabel: d.priceLabel, type: d.type, url: d.url, cta: plain(d.cta) };
+    d = { title: plain(d.title), text: plain(d.text), price: d.price, priceLabel: d.priceLabel, type: d.type, url: d.url, cta: plain(d.cta), kicker: plain(d.kicker), tagline: plain(d.tagline) };
     var W = 1080, H = 1440, P = 72;
     var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     var c = cv.getContext('2d');
@@ -317,7 +319,8 @@
     c.strokeStyle = 'rgba(240,200,120,.35)'; c.lineWidth = 2; rr(c, 24, 24, W - 48, H - 48, 36); c.stroke();
     c.textBaseline = 'alphabetic';
     c.fillStyle = '#f2cf86'; c.font = '700 34px ' + FONT; c.fillText(CFG.shop || '', P, 92);
-    if (CFG.kicker) { c.fillStyle = 'rgba(255,240,215,.6)'; c.font = '400 26px ' + FONT; c.textAlign = 'right'; c.fillText(CFG.kicker, W - P, 92); c.textAlign = 'left'; }
+    var kk = d.kicker || CFG.kicker;
+    if (kk) { c.fillStyle = 'rgba(255,240,215,.6)'; c.font = '400 26px ' + FONT; c.textAlign = 'right'; c.fillText(kk, W - P, 92); c.textAlign = 'left'; }
     var bx = P, by = 128, bw = W - P * 2, bh = 760, gap = 12;
     c.save(); rr(c, bx, by, bw, bh, 28); c.clip();
     var list = ims.filter(Boolean);
@@ -334,7 +337,7 @@
     var qs = 200, qx = W - P - qs, qy = 1150;
     /* 分享出去的海报不带价格：原来价格的位置放号召语，扫码进店看价格 */
     c.fillStyle = '#f5d58a'; c.font = '800 60px ' + FONT; wrap(c, d.cta || t('cta_price', '扫码查看价格'), P, 1290, qx - P - 30, 70, 1);
-    c.fillStyle = 'rgba(255,240,215,.55)'; c.font = '400 26px ' + FONT; c.fillText(CFG.tagline || '', P, 1360);
+    c.fillStyle = 'rgba(255,240,215,.55)'; c.font = '400 26px ' + FONT; c.fillText(d.tagline || CFG.tagline || '', P, 1360);
     c.save(); rr(c, qx - 8, qy - 8, qs + 16, qs + 16, 18); c.fillStyle = '#fff'; c.fill(); c.restore();
     drawQR(null, link(d, 'poster'), qs, 10, c, qx, qy);
     c.fillStyle = 'rgba(255,240,215,.7)'; c.font = '400 22px ' + FONT; c.textAlign = 'center';
