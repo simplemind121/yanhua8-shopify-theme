@@ -1,0 +1,24 @@
+{%- comment -%}
+  推广码记录：打开带 ?ref=<码> 的链接时记在这台手机上（首次来源，30 天），并写进购物车属性 ref，
+  下单后出现在订单「附加详情」里，产品台据此绑定邀请关系、发券。自己的码不记。
+  不改任何交互；购物车里已经是这个码就不再请求。
+{%- endcomment -%}
+{%- liquid
+  assign my_ref = ''
+  if customer
+    assign my_ref = customer.id | append: 'yh8ref' | md5 | slice: 0, 6
+  endif
+-%}
+<script>
+(function () {
+  try {
+    var K = 'omRef', D = 30 * 864e5, now = Date.now(), me = {{ my_ref | json }}, r = null;
+    try { r = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) {}
+    if (r && (!r.c || now - r.t > D)) r = null;
+    var m = location.search.match(/[?&]ref=([a-z0-9]{4,12})(?:&|$)/i);
+    if (m && !r) { var c = m[1].toLowerCase(); if (c !== me) { r = { c: c, t: now }; localStorage.setItem(K, JSON.stringify(r)); } }
+    if (!r || r.c === me || {{ cart.attributes.ref | json }} === r.c) return;
+    fetch('/cart/update.js', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ attributes: { ref: r.c } }) });
+  } catch (e) {}
+})();
+</script>

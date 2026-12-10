@@ -1,0 +1,252 @@
+{%- comment -%}
+  「我的」会员中心（sections/om-me.liquid 里 render，参数 s = section.settings）
+  规则见 docs/会员积分与推广规则.md。
+  - 等级：按累计实付（已付款、未取消；扣运费和退款）自动算，只升不降。
+  - 积分：按每单实付 × 下单时的等级比例；发货满 pend_days 天生效，下单超过 exp_days 天作废。
+    产品台接入后，若客户元字段 loyalty.points / loyalty.pending 有值，以元字段为准；loyalty.used 是已兑换的积分。
+  - 推广码：客户 id 加盐 md5 前 6 位（产品台可用同样算法反查）；链接 /?ref=码，由 snippets/om-ref.liquid 记到购物车属性 ref。
+  - 收货地址：新版客户账户，只读显示，管理跳 Shopify 账户页。
+{%- endcomment -%}
+{%- liquid
+  assign t1 = s.lv1_min | times: 100
+  assign t2 = s.lv2_min | times: 100
+  assign t3 = s.lv3_min | times: 100
+  assign now_s = 'now' | date: '%s' | plus: 0
+  assign pend_s = s.pend_days | times: 86400
+  assign exp_s = s.exp_days | times: 86400
+  assign spent = 0
+  assign n_orders = 0
+  assign n_items = 0
+  assign pts_ok = 0
+  assign pts_pend = 0
+-%}
+{%- if customer -%}
+  {%- paginate customer.orders by 100 -%}
+    {%- assign olist = customer.orders | reverse -%}
+    {%- for o in olist -%}
+      {%- liquid
+        if o.cancelled
+          continue
+        endif
+        unless o.financial_status == 'paid' or o.financial_status == 'partially_refunded'
+          continue
+        endunless
+        assign base = o.total_price | minus: o.shipping_price | minus: o.total_refunded_amount
+        if base < 0
+          assign base = 0
+        endif
+        assign rate = s.lv0_rate
+        if spent >= t3
+          assign rate = s.lv3_rate
+        elsif spent >= t2
+          assign rate = s.lv2_rate
+        elsif spent >= t1
+          assign rate = s.lv1_rate
+        endif
+        assign p = base | times: rate | divided_by: 10000.0 | round
+        assign o_s = o.created_at | date: '%s' | plus: 0
+        assign age = now_s | minus: o_s
+        if age <= exp_s
+          assign f_s = 0
+          if o.fulfillment_status == 'fulfilled'
+            for li in o.line_items
+              if li.fulfillment
+                assign f_s = li.fulfillment.created_at | date: '%s' | plus: 0
+                break
+              endif
+            endfor
+          endif
+          assign f_age = now_s | minus: f_s
+          if f_s > 0 and f_age >= pend_s
+            assign pts_ok = pts_ok | plus: p
+          else
+            assign pts_pend = pts_pend | plus: p
+          endif
+        endif
+        assign spent = spent | plus: base
+        assign n_orders = n_orders | plus: 1
+        assign n_items = n_items | plus: o.item_count
+      -%}
+    {%- endfor -%}
+  {%- endpaginate -%}
+  {%- liquid
+    assign mf = customer.metafields.loyalty
+    if mf.points.value != blank
+      assign pts_ok = mf.points.value | plus: 0
+    endif
+    if mf.pending.value != blank
+      assign pts_pend = mf.pending.value | plus: 0
+    endif
+    if mf.used.value != blank
+      assign pts_ok = pts_ok | minus: mf.used.value
+    endif
+    if pts_ok < 0
+      assign pts_ok = 0
+    endif
+    assign lv = 0
+    if spent >= t3
+      assign lv = 3
+    elsif spent >= t2
+      assign lv = 2
+    elsif spent >= t1
+      assign lv = 1
+    endif
+    assign ref_code = customer.id | append: 'yh8ref' | md5 | slice: 0, 6
+    assign ref_url = shop.url | append: '/?ref=' | append: ref_code
+  -%}
+{%- endif -%}
+{%- liquid
+  assign names = s.lv0_name | append: '|' | append: s.lv1_name | append: '|' | append: s.lv2_name | append: '|' | append: s.lv3_name | split: '|'
+  assign rates = s.lv0_rate | append: '|' | append: s.lv1_rate | append: '|' | append: s.lv2_rate | append: '|' | append: s.lv3_rate | split: '|'
+  assign caps = s.lv0_cap | append: '|' | append: s.lv1_cap | append: '|' | append: s.lv2_cap | append: '|' | append: s.lv3_cap | split: '|'
+  assign mins = '0|' | append: s.lv1_min | append: '|' | append: s.lv2_min | append: '|' | append: s.lv3_min | split: '|'
+-%}
+
+<div class="om-mb" data-om-member>
+  {%- if customer -%}
+    {%- liquid
+      assign nm = customer.first_name | default: customer.name | default: customer.email
+      if lv < 3
+        assign nx = lv | plus: 1
+        assign nx_min = mins[nx] | times: 100
+        assign gap = nx_min | minus: spent
+      endif
+    -%}
+    <section class="om-mc om-mc--lv{{ lv }}" aria-label="{{ s.mb_title | escape }}">
+      <div class="om-mc__top">
+        <p class="om-mc__name">{{ nm | escape }}</p>
+        <span class="om-mc__chip">{{ names[lv] | escape }}</span>
+        <span class="om-mc__avatar" aria-hidden="true">{%- render 'om-icon', icon: 'user' -%}</span>
+      </div>
+      <div class="om-mc__pts">
+        <b class="om-mc__big">{{ pts_ok }}</b>
+        <span class="om-mc__pts-tx">
+          <span>可用积分</span>
+          <span>1 积分 = 1 元</span>
+          {%- if pts_pend > 0 -%}<em>待生效 {{ pts_pend }}</em>{%- endif -%}
+        </span>
+      </div>
+      <div class="om-mc__stats">
+        <span><b>{{ n_orders }}</b><small>订单</small></span>
+        <span><b>{{ n_items }}</b><small>件数</small></span>
+        <span><b>{{ spent | money_without_trailing_zeros | remove: ' ' }}</b><small>累计消费</small></span>
+      </div>
+      <p class="om-mc__line">
+        {%- if lv < 3 -%}再消费 <b>{{ gap | money_without_trailing_zeros | remove: ' ' }}</b> 升{{ names[nx] | escape }}{%- else -%}已是最高等级，感谢一直支持{%- endif -%}
+      </p>
+      <p class="om-mc__line om-mc__line--muted">你当前返积分比例 {{ rates[lv] }}%，每单最多抵 {{ caps[lv] }}% · <button type="button" class="om-mc__rule" data-mb-rule="points">积分怎么用</button></p>
+    </section>
+  {%- else -%}
+    <section class="om-mc om-mc--guest">
+      <div class="om-mc__top">
+        <p class="om-mc__name">{{ s.hello | escape }}</p>
+        <span class="om-mc__avatar" aria-hidden="true">{%- render 'om-icon', icon: 'user' -%}</span>
+      </div>
+      <p class="om-mc__line">{{ s.mb_guest | escape }}</p>
+      <a class="om-btn om-mc__login" href="{{ routes.account_login_url }}">{{ s.mb_login | escape }}</a>
+    </section>
+  {%- endif -%}
+
+  <div class="om-tiers" data-mb-tiers>
+    {%- for i in (0..3) -%}
+      <article class="om-tier om-mc--lv{{ i }}{% if customer and i == lv %} is-on{% endif %}">
+        <div class="om-tier__top"><b>{{ names[i] | escape }}</b>{%- if customer and i == lv -%}<span>当前</span>{%- endif -%}</div>
+        <div class="om-tier__rate"><b>{{ rates[i] }}%</b><span>返积分<br>按实付金额</span></div>
+        <p>每单最多抵 {{ caps[i] }}% 现金</p>
+        <p>{%- if i == 0 -%}注册即得{%- else -%}累计消费满 ¥{{ mins[i] }}{%- endif -%}</p>
+        {%- if customer and i == lv -%}<p><b>可用积分 {{ pts_ok }}</b></p>{%- endif -%}
+      </article>
+    {%- endfor -%}
+  </div>
+  <p class="om-tiers__hint">← 左右滑动看各等级权益 →</p>
+
+  {%- if customer -%}
+    <section class="om-cp__card om-mb__card om-ref" aria-label="{{ s.ref_title | escape }}">
+      <div class="om-mb__head">
+        <h2 class="om-mb__h">{{ s.ref_title | escape }}</h2>
+        <span class="om-mb__note">{{ s.ref_sub | escape }} <button type="button" class="om-mc__rule" data-mb-rule="ref">奖励细则</button></span>
+      </div>
+      <div class="om-ref__body">
+        <div class="om-ref__qr" data-mb-qr="{{ ref_url | escape }}" aria-label="推广二维码"></div>
+        <div class="om-ref__side">
+          <div class="om-ref__row">
+            <input class="om-ref__url" value="{{ ref_url | remove: 'https://' | remove: 'www.' | escape }}" readonly aria-label="推广链接">
+            <button type="button" class="om-me__act om-me__act--main" data-mb-copy="{{ ref_url | escape }}">复制</button>
+          </div>
+          {%- assign rs = customer.metafields.loyalty.ref_stats.value -%}
+          <div class="om-ref__stats">
+            <span>点开 <b>{{ rs.opens | default: '—' }}</b></span>
+            <span>带来 <b>{{ rs.people | default: '—' }}</b> 人</span>
+            <span>成交 <b>{{ rs.orders | default: '—' }}</b> 单</span>
+            <span>已得 <b>{%- if rs.reward -%}¥{{ rs.reward }}{%- else -%}—{%- endif -%}</b></span>
+          </div>
+          {%- if rs == blank -%}<p class="om-mb__tiny">{{ s.ref_stats_note | escape }}</p>{%- endif -%}
+        </div>
+      </div>
+    </section>
+
+    <a class="om-cp__card om-mb__card om-addr" href="{{ routes.account_addresses_url }}">
+      <div class="om-mb__head">
+        <h2 class="om-mb__h">收货地址</h2>
+        <span class="om-mb__note">{%- if customer.addresses_count > 0 -%}共 {{ customer.addresses_count }} 个 · 下单自动带出默认地址{%- else -%}还没有保存地址{%- endif -%}</span>
+        <span class="om-me__go" aria-hidden="true">›</span>
+      </div>
+      {%- assign da = customer.default_address -%}
+      {%- if da -%}
+        <p class="om-addr__main"><b>{{ da.last_name }}{{ da.first_name }}</b> <span>{{ da.phone }}</span><em>默认</em></p>
+        <p class="om-addr__sub">{{ da.province }} {{ da.city }} {{ da.address1 }} {{ da.address2 }}</p>
+      {%- else -%}
+        <p class="om-addr__sub">下单时填写一次，以后自动带出；点这里可以新增或修改</p>
+      {%- endif -%}
+    </a>
+  {%- endif -%}
+
+  <dialog class="om-mb__dlg" data-mb-dlg>
+    <div class="om-mb__dlg-in">
+      <h3 data-mb-dlg-title></h3>
+      <div class="om-mb__dlg-tx" data-mb-dlg-body></div>
+      <button type="button" class="om-btn" data-mb-dlg-close>知道了</button>
+    </div>
+    <template data-mb-tpl="points" data-title="等级与积分规则">{{ s.rules_points | escape | newline_to_br }}</template>
+    <template data-mb-tpl="ref" data-title="邀请奖励细则">{{ s.rules_ref | escape | newline_to_br }}</template>
+  </dialog>
+</div>
+{%- if customer -%}<script src="{{ 'om-qr.js' | asset_url }}" defer></script>{%- endif -%}
+<script>
+(function () {
+  var root = document.querySelector('[data-om-member]');
+  if (!root || root.__bound) return;
+  root.__bound = true;
+  // 等级卡片：滑到当前等级
+  var tiers = root.querySelector('[data-mb-tiers]'), on = tiers && tiers.querySelector('.is-on');
+  if (on) requestAnimationFrame(function () { tiers.scrollLeft = on.offsetLeft - (tiers.clientWidth - on.clientWidth) / 2; });
+  // 推广二维码
+  var qr = root.querySelector('[data-mb-qr]');
+  var drawQR = function () {
+    if (!qr || qr.firstChild || typeof qrcode !== 'function') return;
+    try { var q = qrcode(0, 'M'); q.addData(qr.getAttribute('data-mb-qr')); q.make(); qr.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) {}
+  };
+  if (qr) { drawQR(); window.addEventListener('load', drawQR); }
+  // 规则弹层
+  var dlg = root.querySelector('[data-mb-dlg]');
+  root.addEventListener('click', function (e) {
+    var r = e.target.closest('[data-mb-rule]');
+    if (r && dlg) {
+      var tpl = dlg.querySelector('[data-mb-tpl="' + r.getAttribute('data-mb-rule') + '"]');
+      dlg.querySelector('[data-mb-dlg-title]').textContent = tpl.getAttribute('data-title');
+      dlg.querySelector('[data-mb-dlg-body]').innerHTML = tpl.innerHTML;
+      if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+      return;
+    }
+    if (e.target.closest('[data-mb-dlg-close]') || e.target === dlg) { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); return; }
+    var c = e.target.closest('[data-mb-copy]');
+    if (c) {
+      var t = c.getAttribute('data-mb-copy'), old = c.textContent;
+      var done = function () { c.textContent = '已复制'; setTimeout(function () { c.textContent = old; }, 1600); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { fb(t); done(); });
+      else { fb(t); done(); }
+    }
+  });
+  function fb(t) { var x = document.createElement('textarea'); x.value = t; x.setAttribute('readonly', ''); x.style.position = 'fixed'; x.style.opacity = '0'; document.body.appendChild(x); x.select(); try { document.execCommand('copy'); } catch (e) {} x.remove(); }
+})();
+</script>
