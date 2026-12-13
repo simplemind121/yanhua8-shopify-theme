@@ -1,13 +1,17 @@
 {{ 'order-menu.css' | asset_url | stylesheet_tag }}
 {%- assign s = section.settings -%}
 {%- comment -%}
-  加店主微信（后备联系方式）。悬浮按钮不变，点了照旧直接打开企业微信客服。
-  开着时：客户点过客服、离开超过 8 秒又回到网站（30 分钟内），底部提示一次「客服没回复？加店主微信」，同一台手机一天最多一次；
+  悬浮微信按钮：「点按钮」设置为「弹出店主微信名片」（默认）时，点了直接弹出店主微信二维码，不再跳企业微信客服；
+  设为「打开企业微信客服」时和以前一样跳客服链接，并且：客户点过客服、离开超过 8 秒又回到网站（30 分钟内），底部提示一次「客服没回复？加店主微信」，同一台手机一天最多一次；
   Shopify Inbox（聊天）：开着时，客户打开过聊天窗口、开了 20 秒以上又关掉，同样提示一次（和上面共用「一天一次」）。
   点提示或「我的」页里的「加店主微信」一行（[data-kf-qr]），弹出面板：在线客服 + 店主微信二维码（微信里长按识别）。
 {%- endcomment -%}
 {%- liquid
   assign qr_on = false
+  assign tap_qr = false
+  if s.tap == 'qr' and s.qr_on
+    assign tap_qr = true
+  endif
   if s.qr_on
     assign qr_on = true
     if s.qr != blank
@@ -18,7 +22,7 @@
   endif
 -%}
 {%- if s.link != blank -%}
-  <a class="om-kf" href="{{ s.link }}" target="_blank" rel="noopener" aria-label="{{ s.label | default: '微信客服' | escape }}"{% if qr_on %} data-kf-btn{% endif %} {{ section.shopify_attributes }}>
+  <a class="om-kf" href="{{ s.link }}" target="_blank" rel="noopener" aria-label="{% if tap_qr %}{{ s.qr_title | escape }}{% else %}{{ s.label | default: '微信客服' | escape }}{% endif %}"{% if tap_qr %} data-kf-open{% elsif qr_on %} data-kf-btn{% endif %} {{ section.shopify_attributes }}>
     <span class="om-kf__face">
       {%- if s.image != blank -%}
         {{ s.image | image_url: width: 160 | image_tag: widths: '80, 120, 160', sizes: '56px', alt: '', loading: 'lazy' }}
@@ -29,11 +33,11 @@
     {%- if s.label != blank -%}<span class="om-kf__label" aria-hidden="true">{{ s.label | escape }}</span>{%- endif -%}
   </a>
 {%- endif -%}
-{%- if s.inbox_lift -%}<style>shopify-chat::part(activator) { position: fixed; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom)); }</style>{%- endif -%}
+{%- if s.inbox_lift -%}<style>shopify-chat::part(activator) { position: fixed; right: 12px; bottom: calc(144px + env(safe-area-inset-bottom)); } @media (min-width: 750px) { shopify-chat::part(activator) { right: 24px; } }</style>{%- endif -%}
 {%- if qr_on -%}
   <dialog class="om-kfs" data-kf-sheet aria-label="{{ s.qr_title | escape }}">
     <button type="button" class="om-kfs__x" data-kf-close aria-label="关闭">×</button>
-    {%- if s.link != blank -%}
+    {%- if s.link != blank and s.sheet_kf -%}
       <a class="om-kfs__kf" href="{{ s.link }}" target="_blank" rel="noopener">
         <b>{{ s.kf_title | default: '在线客服' | escape }}</b><small>{{ s.kf_text | escape }}</small><span aria-hidden="true">›</span>
       </a>
@@ -57,7 +61,9 @@
     function open(e) { if (e) e.preventDefault(); hideTip(); d.showModal(); }
     function hideTip() { if (tip) tip.hidden = true; }
     function today() { var t = new Date(); return t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate(); }
-    /* 按钮照旧直接打开客服，只记下时间 */
+    /* 「弹出名片」模式：点按钮直接打开面板（不支持 dialog 的老浏览器照旧跳 href） */
+    var bq = document.querySelector('[data-kf-open]'); if (bq) bq.addEventListener('click', open);
+    /* 「打开客服」模式：按钮照旧直接打开客服，只记下时间 */
     var b = document.querySelector('[data-kf-btn]');
     if (b) b.addEventListener('click', function () { ls(A, String(Date.now())); });
     /* 回到网站时检查：点过客服、离开超过 8 秒、30 分钟内、今天还没提示过 */
@@ -113,15 +119,20 @@
     { "type": "url", "id": "link", "label": "客服链接", "info": "企业微信客服链接，例如 https://work.weixin.qq.com/kfid/..." },
     { "type": "image_picker", "id": "image", "label": "按钮头像" },
     { "type": "text", "id": "label", "label": "按钮文字", "default": "客服" },
+    { "type": "select", "id": "tap", "label": "点按钮", "default": "qr", "options": [
+      { "value": "qr", "label": "弹出店主微信名片（二维码）" },
+      { "value": "kf", "label": "打开企业微信客服" }
+    ], "info": "选「弹出店主微信名片」需要同时开着下面的「显示『加店主微信』」" },
     { "type": "checkbox", "id": "inbox_lift", "label": "Shopify Inbox 聊天按钮放到微信按钮下面", "default": true, "info": "Inbox 默认在右下角最底，会挡住底部「我的」；开着就挪到微信按钮正下方" },
     { "type": "header", "content": "加店主微信（客服找不到人时的后备）" },
     { "type": "checkbox", "id": "qr_on", "label": "显示「加店主微信」", "default": true, "info": "按钮照旧直接打开客服。开着时：客户点过客服又回到网站，或开过 Inbox 聊天又关掉，提示一次加店主微信（每台手机一天一次）；「我的」页多一行「加店主微信」。" },
     { "type": "text", "id": "tip_text", "label": "回到网站时的提示文字", "default": "客服没回复？可以直接加店主微信" },
     { "type": "image_picker", "id": "qr", "label": "店主微信二维码", "info": "不选就用主题里自带的那张" },
+    { "type": "checkbox", "id": "sheet_kf", "label": "名片里也放「在线客服」入口", "default": false },
     { "type": "text", "id": "kf_title", "label": "在线客服标题", "default": "在线客服" },
     { "type": "text", "id": "kf_text", "label": "在线客服说明", "default": "查物流、改地址、售后，点这里直接聊" },
     { "type": "text", "id": "qr_title", "label": "二维码标题", "default": "加店主微信" },
-    { "type": "text", "id": "qr_text", "label": "二维码说明", "default": "客服没回复？长按二维码加我微信，直接找我" }
+    { "type": "text", "id": "qr_text", "label": "二维码说明", "default": "长按二维码加我微信，问货、下单、售后都直接找我" }
   ],
   "enabled_on": { "groups": ["footer"] },
   "presets": [{ "name": "微信客服按钮" }]

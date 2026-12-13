@@ -274,7 +274,7 @@
 .om-viewer__slide img { transition: none; will-change: transform; }
 @media (min-width: 750px) { .om-grab { display: none; } }
 /* Floating WeChat customer-service button */
-.om-kf { position: fixed; right: 12px; bottom: calc(144px + env(safe-area-inset-bottom)); z-index: 19; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.om-kf { position: fixed; right: 12px; bottom: calc(204px + env(safe-area-inset-bottom)); z-index: 19; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; -webkit-tap-highlight-color: transparent; }
 .om-kf__face { position: relative; width: 56px; height: 56px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: rgba(20, 26, 58, .92); color: rgb(var(--color-button)); border: 2px solid rgb(var(--color-button)); box-shadow: 0 0 0 4px rgba(var(--color-button), .18), 0 10px 24px rgba(0,0,0,.45); transition: transform .18s cubic-bezier(.2,.8,.2,1); }
 .om-kf__face img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .om-kf__label { padding: 2px 10px; border-radius: 999px; background: rgb(var(--color-button)); color: rgb(var(--color-button-text)); font-family: -apple-system, 'PingFang SC', 'Noto Sans SC', sans-serif; font-size: 11px; font-weight: 800; line-height: 1.5; box-shadow: 0 4px 12px rgba(0,0,0,.35); }
@@ -287,7 +287,7 @@
 }
 body:has(.om-dialog[open]) .om-kf, body:has(.om-viewer[open]) .om-kf { visibility: hidden; }
 @media (min-width: 750px) {
-  .om-kf { right: 24px; bottom: 100px; }
+  .om-kf { right: 24px; }
   .om-kf__face { width: 64px; height: 64px; }
 }
 /* Customer-service button v2: logo fills the circle, clockwise light sweep around it */
@@ -887,7 +887,7 @@ body:has(.om-dialog[open]) .om-kf, body:has(.om-viewer[open]) .om-kf { visibilit
 .om-kfs__qr img { display: block; width: 100%; max-width: 260px; height: auto; margin-top: 8px; border-radius: 12px; -webkit-touch-callout: default; }
 
 /* 从客服回来时的提示条 */
-.om-kft { position: fixed; left: 12px; right: 12px; bottom: calc(212px + env(safe-area-inset-bottom)); z-index: 30; display: flex; align-items: stretch; max-width: 420px; margin: 0 auto; border-radius: 16px; background: #1c0a10; border: 1px solid rgba(var(--color-button), .45); box-shadow: 0 12px 30px rgba(0,0,0,.5); color: #fbf3e6; font-family: -apple-system, 'PingFang SC', 'Noto Sans SC', sans-serif; animation: om-kft-in .25s ease-out; }
+.om-kft { position: fixed; left: 12px; right: 12px; bottom: calc(282px + env(safe-area-inset-bottom)); z-index: 30; display: flex; align-items: stretch; max-width: 420px; margin: 0 auto; border-radius: 16px; background: #1c0a10; border: 1px solid rgba(var(--color-button), .45); box-shadow: 0 12px 30px rgba(0,0,0,.5); color: #fbf3e6; font-family: -apple-system, 'PingFang SC', 'Noto Sans SC', sans-serif; animation: om-kft-in .25s ease-out; }
 .om-kft[hidden] { display: none; }
 .om-kft__go { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 6px 12px 16px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .om-kft__go b { font-size: 14px; }
