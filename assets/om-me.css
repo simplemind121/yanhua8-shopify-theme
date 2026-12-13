@@ -143,3 +143,7 @@
 .om-cpn__tx b { font-size:15px; }
 .om-cpn__tx small { font-size:12px; opacity:.7; }
 .om-cpn__go { flex:none; padding:7px 14px; border-radius:999px; background:#f5d58a; color:#2a1208; font-size:13px; font-weight:800; text-decoration:none; }
+
+/* 「加店主微信」一行是按钮，样子和其他行一致；没开二维码面板时隐藏 */
+button.om-me__item { width: 100%; padding: 0; border-width: 0 0 1px; border-style: solid; border-color: var(--om-line); background: none; font: inherit; text-align: left; cursor: pointer; }
+.om-me__item[hidden] { display: none; }

@@ -1,7 +1,22 @@
 {{ 'order-menu.css' | asset_url | stylesheet_tag }}
 {%- assign s = section.settings -%}
+{%- comment -%}
+  加店主微信（后备联系方式）：开着时，点悬浮按钮先弹出面板——上面「在线客服」照旧打开企业微信客服链接，下面是店主个人微信二维码（微信里长按识别）。
+  「我的」页里的「加店主微信」一行（[data-kf-qr]）也打开同一个面板。关掉开关就和以前一样，点按钮直接打开客服链接。
+{%- endcomment -%}
+{%- liquid
+  assign qr_on = false
+  if s.qr_on
+    assign qr_on = true
+    if s.qr != blank
+      assign qr_src = s.qr | image_url: width: 720
+    else
+      assign qr_src = 'om-owner-wx.jpg' | asset_url
+    endif
+  endif
+-%}
 {%- if s.link != blank -%}
-  <a class="om-kf" href="{{ s.link }}" target="_blank" rel="noopener" aria-label="{{ s.label | default: '微信客服' | escape }}" {{ section.shopify_attributes }}>
+  <a class="om-kf" href="{{ s.link }}" target="_blank" rel="noopener" aria-label="{{ s.label | default: '微信客服' | escape }}"{% if qr_on %} data-kf-open{% endif %} {{ section.shopify_attributes }}>
     <span class="om-kf__face">
       {%- if s.image != blank -%}
         {{ s.image | image_url: width: 160 | image_tag: widths: '80, 120, 160', sizes: '56px', alt: '', loading: 'lazy' }}
@@ -12,6 +27,36 @@
     {%- if s.label != blank -%}<span class="om-kf__label" aria-hidden="true">{{ s.label | escape }}</span>{%- endif -%}
   </a>
 {%- endif -%}
+{%- if qr_on -%}
+  <dialog class="om-kfs" data-kf-sheet aria-label="{{ s.qr_title | escape }}">
+    <button type="button" class="om-kfs__x" data-kf-close aria-label="关闭">×</button>
+    {%- if s.link != blank -%}
+      <a class="om-kfs__kf" href="{{ s.link }}" target="_blank" rel="noopener">
+        <b>{{ s.kf_title | default: '在线客服' | escape }}</b><small>{{ s.kf_text | escape }}</small><span aria-hidden="true">›</span>
+      </a>
+    {%- endif -%}
+    <div class="om-kfs__qr">
+      <b>{{ s.qr_title | escape }}</b>
+      <small>{{ s.qr_text | escape }}</small>
+      <img src="{{ qr_src }}" alt="店主微信二维码" width="360" height="495" loading="lazy">
+    </div>
+  </dialog>
+  <script>
+  (function () {
+    var d = document.querySelector('[data-kf-sheet]');
+    if (!d || !d.showModal) return;
+    function open(e) { e.preventDefault(); d.showModal(); }
+    var b = document.querySelector('[data-kf-open]'); if (b) b.addEventListener('click', open);
+    function bindRows() {
+      document.querySelectorAll('[data-kf-qr]').forEach(function (r) {
+        if (r._kf) return; r._kf = 1; r.hidden = false; r.addEventListener('click', open);
+      });
+    }
+    bindRows(); document.addEventListener('DOMContentLoaded', bindRows);
+    d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-kf-close]')) d.close(); });
+  })();
+  </script>
+{%- endif -%}
 
 {% schema %}
 {
@@ -19,7 +64,14 @@
   "settings": [
     { "type": "url", "id": "link", "label": "客服链接", "info": "企业微信客服链接，例如 https://work.weixin.qq.com/kfid/..." },
     { "type": "image_picker", "id": "image", "label": "按钮头像" },
-    { "type": "text", "id": "label", "label": "按钮文字", "default": "客服" }
+    { "type": "text", "id": "label", "label": "按钮文字", "default": "客服" },
+    { "type": "header", "content": "加店主微信（客服找不到人时的后备）" },
+    { "type": "checkbox", "id": "qr_on", "label": "点按钮先弹出面板（在线客服 + 店主微信二维码）", "default": true, "info": "关掉就和以前一样，点按钮直接打开客服链接" },
+    { "type": "image_picker", "id": "qr", "label": "店主微信二维码", "info": "不选就用主题里自带的那张" },
+    { "type": "text", "id": "kf_title", "label": "在线客服标题", "default": "在线客服" },
+    { "type": "text", "id": "kf_text", "label": "在线客服说明", "default": "查物流、改地址、售后，点这里直接聊" },
+    { "type": "text", "id": "qr_title", "label": "二维码标题", "default": "加店主微信" },
+    { "type": "text", "id": "qr_text", "label": "二维码说明", "default": "客服没回复？长按二维码加我微信，直接找我" }
   ],
   "enabled_on": { "groups": ["footer"] },
   "presets": [{ "name": "微信客服按钮" }]

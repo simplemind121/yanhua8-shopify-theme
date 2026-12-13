@@ -872,3 +872,16 @@ body:has(.om-dialog[open]) .om-kf, body:has(.om-viewer[open]) .om-kf { visibilit
 .om-cp__bar .om-price { font-size: 22px; white-space: nowrap; }
 .om-cp__bar > .om-share-btn--cart { margin-left: auto; }
 
+
+/* 加店主微信面板（sections/order-contact.liquid） */
+.om-kfs { width: min(340px, calc(100vw - 32px)); max-height: calc(100vh - 40px); padding: 18px 16px 16px; border: 1px solid rgba(var(--color-button), .35); border-radius: 22px; background: #1c0a10; color: #fbf3e6; font-family: -apple-system, 'PingFang SC', 'Noto Sans SC', sans-serif; overflow: auto; }
+.om-kfs::backdrop { background: rgba(0,0,0,.6); }
+.om-kfs__x { position: absolute; top: 8px; right: 10px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: rgba(255,255,255,.08); color: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
+.om-kfs__kf { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; margin: 18px 0 12px; padding: 12px 14px; border-radius: 14px; background: #07c160; color: #fff; text-decoration: none; }
+.om-kfs__kf b { font-size: 16px; }
+.om-kfs__kf small { grid-column: 1; font-size: 12px; opacity: .9; }
+.om-kfs__kf span { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: 22px; }
+.om-kfs__qr { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px; border-radius: 14px; background: rgba(255,255,255,.05); text-align: center; }
+.om-kfs__qr b { font-size: 16px; }
+.om-kfs__qr small { font-size: 12px; opacity: .7; }
+.om-kfs__qr img { display: block; width: 100%; max-width: 260px; height: auto; margin-top: 8px; border-radius: 12px; -webkit-touch-callout: default; }
