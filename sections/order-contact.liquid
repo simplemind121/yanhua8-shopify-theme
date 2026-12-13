@@ -3,6 +3,7 @@
 {%- comment -%}
   加店主微信（后备联系方式）。悬浮按钮不变，点了照旧直接打开企业微信客服。
   开着时：客户点过客服、离开超过 8 秒又回到网站（30 分钟内），底部提示一次「客服没回复？加店主微信」，同一台手机一天最多一次；
+  Shopify Inbox（聊天）：开着时，客户打开过聊天窗口、开了 20 秒以上又关掉，同样提示一次（和上面共用「一天一次」）。
   点提示或「我的」页里的「加店主微信」一行（[data-kf-qr]），弹出面板：在线客服 + 店主微信二维码（微信里长按识别）。
 {%- endcomment -%}
 {%- liquid
@@ -28,6 +29,7 @@
     {%- if s.label != blank -%}<span class="om-kf__label" aria-hidden="true">{{ s.label | escape }}</span>{%- endif -%}
   </a>
 {%- endif -%}
+{%- if s.inbox_lift -%}<style>shopify-chat::part(activator) { position: fixed; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom)); }</style>{%- endif -%}
 {%- if qr_on -%}
   <dialog class="om-kfs" data-kf-sheet aria-label="{{ s.qr_title | escape }}">
     <button type="button" class="om-kfs__x" data-kf-close aria-label="关闭">×</button>
@@ -67,6 +69,25 @@
       if (gap > 18e5 || ls(T) === today()) return;
       ls(T, today()); tip.hidden = false;
     }
+    /* Shopify Inbox：点了聊天按钮记下时间，之后每秒看一次聊天窗口关了没有；开过 20 秒以上又关掉 → 提示 */
+    var inboxAt = 0, inboxT = 0;
+    function chatOpen() {
+      /* Inbox 先渲染一个占位按钮，加载完换成 shopify-agent-runtime（又一层 shadow），两种都找 */
+      var h = document.querySelector('shopify-chat'), sr = h && h.shadowRoot, r = sr && sr.querySelector('shopify-agent-runtime');
+      var p = (r && r.shadowRoot && r.shadowRoot.querySelector('[part=dialog]')) || (sr && sr.querySelector('[part=dialog]'));
+      return !!(p && p.getBoundingClientRect().height > 0);
+    }
+    document.addEventListener('click', function (e) {
+      if (inboxAt || !e.composedPath().some(function (n) { return n.getAttribute && n.getAttribute('part') === 'activator'; })) return;
+      inboxAt = Date.now();
+      inboxT = setInterval(function () {
+        if (chatOpen()) return;
+        var gap = Date.now() - inboxAt;
+        clearInterval(inboxT); inboxAt = 0;
+        if (gap < 2e4 || ls(T) === today() || !tip) return;
+        ls(T, today()); tip.hidden = false;
+      }, 1000);
+    }, true);
     document.addEventListener('visibilitychange', check);
     window.addEventListener('pageshow', check);
     check();
@@ -92,8 +113,9 @@
     { "type": "url", "id": "link", "label": "客服链接", "info": "企业微信客服链接，例如 https://work.weixin.qq.com/kfid/..." },
     { "type": "image_picker", "id": "image", "label": "按钮头像" },
     { "type": "text", "id": "label", "label": "按钮文字", "default": "客服" },
+    { "type": "checkbox", "id": "inbox_lift", "label": "Shopify Inbox 聊天按钮放到微信按钮下面", "default": true, "info": "Inbox 默认在右下角最底，会挡住底部「我的」；开着就挪到微信按钮正下方" },
     { "type": "header", "content": "加店主微信（客服找不到人时的后备）" },
-    { "type": "checkbox", "id": "qr_on", "label": "显示「加店主微信」", "default": true, "info": "按钮照旧直接打开客服。开着时：客户点过客服又回到网站，提示一次加店主微信（每台手机一天一次）；「我的」页多一行「加店主微信」。" },
+    { "type": "checkbox", "id": "qr_on", "label": "显示「加店主微信」", "default": true, "info": "按钮照旧直接打开客服。开着时：客户点过客服又回到网站，或开过 Inbox 聊天又关掉，提示一次加店主微信（每台手机一天一次）；「我的」页多一行「加店主微信」。" },
     { "type": "text", "id": "tip_text", "label": "回到网站时的提示文字", "default": "客服没回复？可以直接加店主微信" },
     { "type": "image_picker", "id": "qr", "label": "店主微信二维码", "info": "不选就用主题里自带的那张" },
     { "type": "text", "id": "kf_title", "label": "在线客服标题", "default": "在线客服" },
