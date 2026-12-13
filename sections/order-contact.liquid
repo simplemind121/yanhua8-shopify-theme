@@ -1,8 +1,9 @@
 {{ 'order-menu.css' | asset_url | stylesheet_tag }}
 {%- assign s = section.settings -%}
 {%- comment -%}
-  加店主微信（后备联系方式）：开着时，点悬浮按钮先弹出面板——上面「在线客服」照旧打开企业微信客服链接，下面是店主个人微信二维码（微信里长按识别）。
-  「我的」页里的「加店主微信」一行（[data-kf-qr]）也打开同一个面板。关掉开关就和以前一样，点按钮直接打开客服链接。
+  加店主微信（后备联系方式）。悬浮按钮不变，点了照旧直接打开企业微信客服。
+  开着时：客户点过客服、离开超过 8 秒又回到网站（30 分钟内），底部提示一次「客服没回复？加店主微信」，同一台手机一天最多一次；
+  点提示或「我的」页里的「加店主微信」一行（[data-kf-qr]），弹出面板：在线客服 + 店主微信二维码（微信里长按识别）。
 {%- endcomment -%}
 {%- liquid
   assign qr_on = false
@@ -16,7 +17,7 @@
   endif
 -%}
 {%- if s.link != blank -%}
-  <a class="om-kf" href="{{ s.link }}" target="_blank" rel="noopener" aria-label="{{ s.label | default: '微信客服' | escape }}"{% if qr_on %} data-kf-open{% endif %} {{ section.shopify_attributes }}>
+  <a class="om-kf" href="{{ s.link }}" target="_blank" rel="noopener" aria-label="{{ s.label | default: '微信客服' | escape }}"{% if qr_on %} data-kf-btn{% endif %} {{ section.shopify_attributes }}>
     <span class="om-kf__face">
       {%- if s.image != blank -%}
         {{ s.image | image_url: width: 160 | image_tag: widths: '80, 120, 160', sizes: '56px', alt: '', loading: 'lazy' }}
@@ -41,12 +42,38 @@
       <img src="{{ qr_src }}" alt="店主微信二维码" width="360" height="495" loading="lazy">
     </div>
   </dialog>
+  <div class="om-kft" data-kf-tip hidden role="status">
+    <button type="button" class="om-kft__go" data-kf-tip-go><b>{{ s.tip_text | escape }}</b><span>看二维码 ›</span></button>
+    <button type="button" class="om-kft__x" data-kf-tip-x aria-label="关闭">×</button>
+  </div>
   <script>
   (function () {
     var d = document.querySelector('[data-kf-sheet]');
     if (!d || !d.showModal) return;
-    function open(e) { e.preventDefault(); d.showModal(); }
-    var b = document.querySelector('[data-kf-open]'); if (b) b.addEventListener('click', open);
+    var tip = document.querySelector('[data-kf-tip]'), A = 'omKfAt', T = 'omKfTip';
+    function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+    function open(e) { if (e) e.preventDefault(); hideTip(); d.showModal(); }
+    function hideTip() { if (tip) tip.hidden = true; }
+    function today() { var t = new Date(); return t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate(); }
+    /* 按钮照旧直接打开客服，只记下时间 */
+    var b = document.querySelector('[data-kf-btn]');
+    if (b) b.addEventListener('click', function () { ls(A, String(Date.now())); });
+    /* 回到网站时检查：点过客服、离开超过 8 秒、30 分钟内、今天还没提示过 */
+    function check() {
+      if (document.visibilityState === 'hidden' || !tip) return;
+      var at = +ls(A) || 0, gap = Date.now() - at;
+      if (!at || gap < 8e3) return;
+      ls(A, null);
+      if (gap > 18e5 || ls(T) === today()) return;
+      ls(T, today()); tip.hidden = false;
+    }
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('pageshow', check);
+    check();
+    if (tip) {
+      tip.querySelector('[data-kf-tip-go]').addEventListener('click', open);
+      tip.querySelector('[data-kf-tip-x]').addEventListener('click', hideTip);
+    }
     function bindRows() {
       document.querySelectorAll('[data-kf-qr]').forEach(function (r) {
         if (r._kf) return; r._kf = 1; r.hidden = false; r.addEventListener('click', open);
@@ -66,7 +93,8 @@
     { "type": "image_picker", "id": "image", "label": "按钮头像" },
     { "type": "text", "id": "label", "label": "按钮文字", "default": "客服" },
     { "type": "header", "content": "加店主微信（客服找不到人时的后备）" },
-    { "type": "checkbox", "id": "qr_on", "label": "点按钮先弹出面板（在线客服 + 店主微信二维码）", "default": true, "info": "关掉就和以前一样，点按钮直接打开客服链接" },
+    { "type": "checkbox", "id": "qr_on", "label": "显示「加店主微信」", "default": true, "info": "按钮照旧直接打开客服。开着时：客户点过客服又回到网站，提示一次加店主微信（每台手机一天一次）；「我的」页多一行「加店主微信」。" },
+    { "type": "text", "id": "tip_text", "label": "回到网站时的提示文字", "default": "客服没回复？可以直接加店主微信" },
     { "type": "image_picker", "id": "qr", "label": "店主微信二维码", "info": "不选就用主题里自带的那张" },
     { "type": "text", "id": "kf_title", "label": "在线客服标题", "default": "在线客服" },
     { "type": "text", "id": "kf_text", "label": "在线客服说明", "default": "查物流、改地址、售后，点这里直接聊" },
